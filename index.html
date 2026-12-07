@@ -2009,7 +2009,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
-            multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => x.trim()).filter(Boolean);
+            // قراءة معرفات الطلاب من رابط JSON المشفر، مع دعم الروابط القديمة.
+            multiReportStudentIds = [];
+            const encodedStudentIds = urlParams.get('studentIds');
+            if (encodedStudentIds) {
+                try {
+                    const parsedIds = JSON.parse(encodedStudentIds);
+                    if (Array.isArray(parsedIds)) multiReportStudentIds = parsedIds.map(x => String(x).trim()).filter(Boolean);
+                } catch (e) { console.warn('تعذر قراءة قائمة الطلاب المشفرة:', e); }
+            }
+            if (!multiReportStudentIds.length) multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => String(x).trim()).filter(Boolean);
             window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '', category: urlParams.get('referralCategory') || '' };
             const portalMode = urlParams.get('portal');
             const viewCategory = urlParams.get('category');
@@ -2163,8 +2172,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const details = document.getElementById('referralDetailsInput')?.value || '';
             if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
             const params = new URLSearchParams();
-            if (ids.length) params.set('students', ids.join(','));
-            else { params.set('mode', 'view'); params.set('group', activeGroup); }
+            if (ids.length) {
+                params.set('studentIds', JSON.stringify(ids.map(id => String(id))));
+                params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
+            } else { params.set('mode', 'view'); params.set('group', activeGroup); }
             params.set('recipient', recipient); params.set('referralTitle', title);
             const category = document.getElementById('referralCategorySelect')?.value || '';
             if (category) params.set('referralCategory', category);
@@ -2392,11 +2403,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!host || !portal || !students.length) return;
             const loader = document.getElementById('instantLoader');
             if (loader) loader.style.setProperty('display', 'none', 'important');
+            const studentIndex = new Map(students.map(st => [String(st.id).trim(), st]));
             const validStudents = multiReportStudentIds.length
-                ? multiReportStudentIds.map(id => students.find(st => st.id === id)).filter(Boolean)
+                ? multiReportStudentIds.map(id => studentIndex.get(String(id).trim())).filter(Boolean)
                 : students.filter(st => new URLSearchParams(location.search).get('mode') === 'view' && (new URLSearchParams(location.search).get('group') === 'الجميع' || st.group === new URLSearchParams(location.search).get('group')));
             const ctx = window.referralContext || {};
-            document.getElementById('multiReportSubtitle').textContent = `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`;
+            document.getElementById('multiReportSubtitle').textContent = validStudents.length
+                ? `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`
+                : (multiReportStudentIds.length ? `لم يتم العثور على الطلاب المحددين (${multiReportStudentIds.length}). تحقق من الرابط أو حدّث بيانات الطلاب.` : 'لا يوجد طلاب لعرضهم في هذا التقرير.');
             document.getElementById('referralRecipientBadge').textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
             document.getElementById('referralPageTitle').textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
             document.getElementById('referralStudentCount').textContent = validStudents.length;
@@ -4404,7 +4418,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function sendReportToWhatsAppManager() {
             const shareUrl = document.getElementById('shareUrlInput').value;
             const selectedCount = managerSelectedStudentIds.size;
-            const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${selectedCount})` : `تقارير طلاب الفصل (${activeGroup})`;
+            const eligibleIds = new Set(getManagerEligibleStudents().map(st => String(st.id)));
+            const validSelectedCount = Array.from(managerSelectedStudentIds).filter(id => eligibleIds.has(String(id))).length;
+            if (selectedCount && validSelectedCount !== selectedCount) {
+                showToast('بعض الطلاب المحددين لم تعد بياناتهم متاحة. أعد تحديد الطلاب ثم أرسل الرابط.', 'warning');
+                renderManagerStudentChoices();
+                return;
+            }
+            const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${validSelectedCount})` : `تقارير طلاب الفصل (${activeGroup})`;
             const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
             const rawMessage = `سعادة ${recipient} المحترم،\n\nنحيل لكم ${scopeText} للاطلاع والمتابعة.\nعنوان الإحالة: ${document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم'}\nالتفاصيل: ${document.getElementById('referralDetailsInput')?.value || 'يرجى الاطلاع على التقارير وإضافة التوجيه المناسب.'}\n\nرابط التقارير والرد: \n${shareUrl}\n\nيمكنكم كتابة رد مستقل لكل طالب من داخل التقرير، وسيحفظ في سجله.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(rawMessage)}`, '_blank');
