@@ -2501,7 +2501,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     if (savedReferral.exists) {
                         const saved = savedReferral.data() || {};
                         multiReportStudentIds = Array.isArray(saved.studentIds) ? saved.studentIds.map(String) : multiReportStudentIds;
-                        multiStudentReportInfo = Array.isArray(saved.studentData) ? saved.studentData : multiStudentReportInfo;
+                        multiReportStudentInfo = Array.isArray(saved.studentData) ? saved.studentData : multiReportStudentInfo;
                         window.referralContext = {...window.referralContext, recipient:saved.recipient || window.referralContext.recipient, agentName:saved.agentName || window.referralContext.agentName, counselorName:saved.counselorName || window.referralContext.counselorName, title:saved.title || window.referralContext.title, details:saved.details || window.referralContext.details, category:saved.category || window.referralContext.category};
                     }
                 } catch (e) { console.error('Load saved referral failed:', e); }
@@ -4755,12 +4755,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const label = document.createElement('label');
                 label.className = 'flex items-center gap-2 p-2 rounded-lg hover:bg-indigo-50 text-sm cursor-pointer';
                 const cb = document.createElement('input');
-                cb.type = 'checkbox'; cb.checked = managerSelectedStudentIds.has(st.id);
+                cb.type = 'checkbox'; cb.checked = managerSelectedStudentIds.has(String(st.id)) || managerSelectedStudentIds.has(st.id);
                 cb.className = 'w-4 h-4';
                 cb.addEventListener('change', () => {
                     managerSelectionExplicit = true;
-                    if (cb.checked) managerSelectedStudentIds.add(st.id);
-                    else managerSelectedStudentIds.delete(st.id);
+                    if (cb.checked) managerSelectedStudentIds.add(String(st.id));
+                    else { managerSelectedStudentIds.delete(st.id); managerSelectedStudentIds.delete(String(st.id)); }
                     updateManagerSelectionCount();
                     updateShareUrl();
                 });
@@ -4844,8 +4844,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 title: document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم',
                 details: document.getElementById('referralDetailsInput')?.value || '',
                 category: (document.getElementById('referralCategorySelect')?.value === 'أخرى' ? document.getElementById('referralCustomCategoryInput')?.value : document.getElementById('referralCategorySelect')?.value) || '',
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             };
             const referralRef = db.collection('student_referrals').doc(currentReferralId);
             const existingReferral = await referralRef.get();
