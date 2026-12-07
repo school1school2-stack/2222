@@ -2488,6 +2488,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
 
             host.innerHTML = '';
+            // Build all report cards off-DOM first. Each copied portal contains the
+            // same element IDs, so appending a card inside the loop would make
+            // getElementById() target the previous card instead of the source portal.
+            const reportCardsFragment = document.createDocumentFragment();
+            const pendingReferralReplyLoads = [];
             if (!validStudents.length) {
                 const message = document.createElement('div');
                 message.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900';
@@ -2542,13 +2547,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 title.className = 'bg-gradient-to-l from-indigo-100 to-sky-50 text-indigo-950 rounded-xl px-4 py-3 mb-3 font-black text-sm border border-indigo-200';
                 title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — الفصل: ${student.group}`;
                 card.prepend(title);
-                host.appendChild(card);
+                reportCardsFragment.appendChild(card);
                 const reply = document.createElement('div');
                 reply.className = 'referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4';
                 reply.dataset.studentId = student.id;
                 reply.innerHTML = `<div class="flex items-center gap-2 text-emerald-900 font-black text-sm mb-2"><i class="fa-solid fa-comment-dots"></i> رد ${escapeHtml(ctx.recipient || 'الوكيل/المرشد')} وملاحظته</div><div id="referralSaved_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div><label class="block text-xs font-bold text-slate-700 mb-1">كتابة الرد أو الإجراء المتخذ</label><textarea id="referralReply_${student.id}" rows="3" class="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm" placeholder="اكتب التوجيه، الإجراء، أو الملاحظة الخاصة بهذا الطالب..."></textarea><div class="flex flex-wrap justify-between items-center gap-2 mt-2"><input id="referralResponder_${student.id}" class="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs" placeholder="اسم الوكيل / المرشد (اختياري)"><button onclick="saveReferralReply('${student.id}')" class="no-print bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال الرد وحفظه</button></div>`;
-                host.appendChild(reply);
-                loadReferralReplies(student.id, `referralSaved_${student.id}`);
+                reportCardsFragment.appendChild(reply);
+                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_${student.id}` });
+            });
+            host.appendChild(reportCardsFragment);
+            pendingReferralReplyLoads.forEach(({ studentId, elementId }) => {
+                loadReferralReplies(studentId, elementId);
             });
             targetStudentId = previousTarget;
         }
