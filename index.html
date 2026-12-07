@@ -2549,11 +2549,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 card.prepend(title);
                 reportCardsFragment.appendChild(card);
                 const reply = document.createElement('div');
-                reply.className = 'referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4';
+                reply.className = 'referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-4';
                 reply.dataset.studentId = student.id;
-                reply.innerHTML = `<div class="flex items-center gap-2 text-emerald-900 font-black text-sm mb-2"><i class="fa-solid fa-comment-dots"></i> رد ${escapeHtml(ctx.recipient || 'الوكيل/المرشد')} وملاحظته</div><div id="referralSaved_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div><label class="block text-xs font-bold text-slate-700 mb-1">كتابة الرد أو الإجراء المتخذ</label><textarea id="referralReply_${student.id}" rows="3" class="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm" placeholder="اكتب التوجيه، الإجراء، أو الملاحظة الخاصة بهذا الطالب..."></textarea><div class="flex flex-wrap justify-between items-center gap-2 mt-2"><input id="referralResponder_${student.id}" class="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs" placeholder="اسم الوكيل / المرشد (اختياري)"><button onclick="saveReferralReply('${student.id}')" class="no-print bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال الرد وحفظه</button></div>`;
+                const agentNames = ['ماجد الخزيم','يزيد الشثري'];
+                const counselorNames = ['عبدالعزيز العتيبي','عبدالمجيد الأحيدب','علي الناصر'];
+                const makeReplyPanel = (role, label, names, color) => {
+                    const options = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+                    return `<div class="rounded-xl border border-${color}-200 bg-white p-3 sm:p-4">
+                        <div class="font-black text-${color}-900 text-sm mb-2"><i class="fa-solid fa-comment-dots ml-1"></i>${label}</div>
+                        <div id="referralSaved_${role}_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم ${label}</label>
+                        <select id="referralResponder_${role}_${student.id}" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold"><option value="">اختر الاسم</option>${options}</select>
+                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">دراسة حالة الطالب وملاحظاتك</label>
+                        <textarea id="referralStudy_${role}_${student.id}" rows="3" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب دراسة الحالة والملاحظات..."></textarea>
+                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">الإجراء الذي تم اتخاذه</label>
+                        <textarea id="referralAction_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب الإجراء أو التواصل أو التوجيه الذي تم..."></textarea>
+                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">التوصيات وخطة المتابعة</label>
+                        <textarea id="referralFollowup_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب التوصيات وموعد أو طريقة المتابعة..."></textarea>
+                        <button onclick="saveReferralReply('${student.id}','${role}')" class="no-print mt-3 bg-${color}-700 hover:bg-${color}-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال وحفظ ${label}</button>
+                    </div>`;
+                };
+                reply.innerHTML = `<div class="font-black text-slate-900 text-sm">متابعة الوكيل والمرشد الطلابي لهذا الطالب</div>${makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo')}${makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
                 reportCardsFragment.appendChild(reply);
-                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_${student.id}` });
+                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_agent_${student.id}` });
+                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_counselor_${student.id}` });
             });
             host.appendChild(reportCardsFragment);
             pendingReferralReplyLoads.forEach(({ studentId, elementId }) => {
@@ -2564,23 +2583,41 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         async function loadReferralReplies(studentId, targetElementId) {
             const box = document.getElementById(targetElementId); if (!box) return;
+            const role = targetElementId.includes('_counselor_') ? 'counselor' : 'agent';
             try {
-                const snap = await db.collection('student_referral_replies').where('studentId','==',studentId).get();
-                const docs = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+                const snap = await db.collection('student_referral_replies').where('studentId','==',String(studentId)).get();
+                const docs = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(x => (x.role || 'agent') === role).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
                 if (!box.isConnected) return;
-                box.innerHTML = docs.length ? '' : '<p class="text-xs text-slate-500">لا توجد ردود مسجلة لهذا الطالب حتى الآن.</p>';
-                docs.forEach(item => { const el=document.createElement('div'); el.className='bg-white border border-emerald-100 rounded-xl p-3'; const date=item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ar-SA') : 'وقت الحفظ'; el.innerHTML=`<div class="flex flex-wrap justify-between gap-2 text-xs font-black text-emerald-800"><span>${escapeHtml(item.responder || 'الوكيل/المرشد')}</span><span>${escapeHtml(date)}</span></div><p class="text-sm text-slate-700 whitespace-pre-wrap mt-2 leading-6">${escapeHtml(item.reply || '')}</p>`; box.appendChild(el); });
+                box.innerHTML = docs.length ? '' : '<p class="text-xs text-slate-500">لا توجد ردود مسجلة حتى الآن.</p>';
+                docs.forEach(item => {
+                    const el=document.createElement('div'); el.className='bg-slate-50 border border-slate-200 rounded-xl p-3';
+                    const date=item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ar-SA') : 'وقت الحفظ';
+                    el.innerHTML=`<div class="flex flex-wrap justify-between gap-2 text-xs font-black text-indigo-800"><span>${escapeHtml(item.responder || 'غير محدد')}</span><span>${escapeHtml(date)}</span></div><div class="mt-2 space-y-2 text-sm text-slate-700 leading-6">${item.study ? `<p><b>دراسة الحالة:</b><br>${escapeHtml(item.study)}</p>` : ''}${item.action ? `<p><b>الإجراء المتخذ:</b><br>${escapeHtml(item.action)}</p>` : ''}${item.followup ? `<p><b>التوصيات والمتابعة:</b><br>${escapeHtml(item.followup)}</p>` : ''}${item.reply ? `<p>${escapeHtml(item.reply)}</p>` : ''}</div>`;
+                    box.appendChild(el);
+                });
             } catch(e) { console.error('Load referral replies:',e); if(box.isConnected) box.innerHTML='<p class="text-xs text-rose-600">تعذر تحميل الردود. تحقق من صلاحيات قاعدة البيانات.</p>'; }
         }
 
-        async function saveReferralReply(studentId) {
-            const textarea=document.getElementById(`referralReply_${studentId}`); const nameInput=document.getElementById(`referralResponder_${studentId}`);
-            const reply=(textarea?.value || '').trim(); if(!reply){ showToast('اكتب الرد قبل الحفظ','warning'); return; }
+        async function saveReferralReply(studentId, role) {
+            const key = `${role}_${studentId}`;
+            const nameInput=document.getElementById(`referralResponder_${key}`);
+            const study=(document.getElementById(`referralStudy_${key}`)?.value || '').trim();
+            const action=(document.getElementById(`referralAction_${key}`)?.value || '').trim();
+            const followup=(document.getElementById(`referralFollowup_${key}`)?.value || '').trim();
+            const responder=(nameInput?.value || '').trim();
+            if (!responder) { showToast('اختر اسم الوكيل أو المرشد أولاً','warning'); return; }
+            if (!study && !action && !followup) { showToast('اكتب دراسة الحالة أو الإجراء أو التوصيات قبل الحفظ','warning'); return; }
             try {
-                await db.collection('student_referral_replies').add({ studentId, studentName: students.find(s=>s.id===studentId)?.name || '', studentGroup: students.find(s=>s.id===studentId)?.group || '', referralId: window.referralContext?.id || '', recipient: window.referralContext?.recipient || 'وكيل المدرسة', responder: (nameInput?.value || '').trim() || (window.referralContext?.recipient || 'الوكيل/المرشد'), reply, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-                textarea.value=''; showToast('تم إرسال الرد وحفظه في سجل الطالب بنجاح','success');
-                const target = `referralSaved_${studentId}`; await loadReferralReplies(studentId,target);
-                if (isStudentPortal && targetStudentId===studentId) loadReferralReplies(studentId, `studentPortalReferralReplies`);
+                const student = students.find(s=>String(s.id)===String(studentId));
+                await db.collection('student_referral_replies').add({
+                    studentId:String(studentId), studentName:student?.name || '', studentGroup:student?.group || '',
+                    referralId:window.referralContext?.id || '', role, responder, study, action, followup,
+                    recipient:role === 'agent' ? 'وكيل المدرسة' : 'المرشد الطلابي',
+                    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+                });
+                [`referralStudy_${key}`,`referralAction_${key}`,`referralFollowup_${key}`].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+                showToast('تم إرسال الرد وحفظه في سجل الطالب','success');
+                await loadReferralReplies(studentId, `referralSaved_${role}_${studentId}`);
             } catch(e) { console.error('Save referral reply:',e); showToast('تعذر حفظ الرد. تحقق من اتصال وصلاحيات قاعدة البيانات','warning'); }
         }
 
