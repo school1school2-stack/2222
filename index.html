@@ -1132,6 +1132,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         </div>
                     </div>
                     <div id="managerStudentChoices" class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1 bg-slate-50"></div>
+                    <button type="button" onclick="addSelectedStudentsForSharing()" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3 px-4 rounded-xl text-sm shadow-md flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-check"></i>
+                        إضافة الطلاب المحددين للإرسال والمشاركة
+                    </button>
+                    <p id="managerAddedNotice" class="text-xs text-emerald-700 font-bold text-center" aria-live="polite"></p>
                 </div>
 
                 <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
@@ -4350,6 +4355,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             currentReferralId = null;
             const search = document.getElementById('managerStudentSearch');
             if (search) search.value = '';
+            const addedNotice = document.getElementById('managerAddedNotice');
+            if (addedNotice) addedNotice.textContent = '';
             renderManagerStudentChoices();
             updateShareUrl();
             document.getElementById('shareModal').classList.remove('hidden');
@@ -4386,6 +4393,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 label.append(cb, name); box.appendChild(label);
             });
             updateManagerSelectionCount();
+        }
+
+        function addSelectedStudentsForSharing() {
+            const eligibleIds = new Set(getManagerEligibleStudents().map(st => String(st.id)));
+            const selected = Array.from(managerSelectedStudentIds).filter(id => eligibleIds.has(String(id)));
+            if (!selected.length) {
+                showToast('حدد طالبًا واحدًا على الأقل أولاً، ثم اضغط إضافة المحددين.', 'warning');
+                return;
+            }
+            managerSelectedStudentIds = new Set(selected);
+            updateManagerSelectionCount();
+            updateShareUrl();
+            const notice = document.getElementById('managerAddedNotice');
+            if (notice) notice.textContent = `تمت إضافة ${selected.length} طالب/طلاب إلى قائمة الإرسال والمشاركة.`;
+            showToast(`تمت إضافة ${selected.length} طالب إلى رابط المشاركة بنجاح`, 'success');
         }
 
         function toggleManagerStudentSelection(checked) {
