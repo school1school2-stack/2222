@@ -1121,7 +1121,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                             <option value="التأخر في تقديم الواجبات والبحوث">التأخر في تقديم الواجبات والبحوث</option>
                             <option value="عدم التواجد داخل الفصل أو مغادرته دون إذن">عدم التواجد داخل الفصل أو مغادرته دون إذن</option>
                             <option value="التأخر في دخول الفصل">التأخر في دخول الفصل</option>
+                            <option value="أخرى">أخرى — أكتب ملاحظة جديدة</option>
                         </select>
+                        <input id="referralCustomCategoryInput" type="text" oninput="updateShareUrl()" placeholder="اكتب نوع الملاحظة أو الحالة هنا..." class="hidden mt-2 w-full border border-amber-300 rounded-xl px-3 py-2 text-sm bg-amber-50">
                     </div>
                     <div>
                         <label class="block text-xs font-black text-slate-700 mb-1">العبارة الرسمية</label>
@@ -2203,8 +2205,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
             } else { params.set('mode', 'view'); params.set('group', activeGroup); }
             params.set('recipient', recipient); params.set('agentName', document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم'); params.set('counselorName', document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي'); params.set('referralTitle', title);
-            const category = document.getElementById('referralCategorySelect')?.value || '';
+            const categoryChoice = document.getElementById('referralCategorySelect')?.value || '';
+            const customCategory = document.getElementById('referralCustomCategoryInput')?.value.trim() || '';
+            const category = categoryChoice === 'أخرى' ? customCategory : categoryChoice;
             if (category) params.set('referralCategory', category);
+            if (categoryChoice === 'أخرى') params.set('referralCustomCategory', '1');
             if (details.trim()) params.set('referralDetails', details.trim());
             params.set('referralId', currentReferralId);
             document.getElementById('shareUrlInput').value = `${getBasePortalUrl()}?${params.toString()}`;
@@ -2484,7 +2489,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 }
             }
             const recipientBadge = document.getElementById('referralRecipientBadge');
-            if (recipientBadge) recipientBadge.textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
+            const assignedRecipientName = (ctx.recipient || 'وكيل المدرسة') === 'المرشد الطلابي'
+                ? (ctx.counselorName || 'عبدالعزيز العتيبي')
+                : (ctx.agentName || 'ماجد الخزيم');
+            if (recipientBadge) recipientBadge.textContent = `جهة الإحالة: ${assignedRecipientName}`;
             const titleEl = document.getElementById('referralPageTitle');
             if (titleEl) titleEl.textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
             const dateEl = document.getElementById('referralDateLabel');
@@ -4496,10 +4504,15 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function populateReferralPhrases() {
             const category = document.getElementById('referralCategorySelect')?.value || '';
+            const customInput = document.getElementById('referralCustomCategoryInput');
+            if (customInput) {
+                customInput.classList.toggle('hidden', category !== 'أخرى');
+                if (category !== 'أخرى') customInput.value = '';
+            }
             const phraseSelect = document.getElementById('referralPhraseSelect');
             if (!phraseSelect) return;
             phraseSelect.innerHTML = '<option value="">— اختر العبارة المناسبة —</option>';
-            (referralPhraseLibrary[category] || []).forEach((phrase, index) => {
+            (category === 'أخرى' ? [] : (referralPhraseLibrary[category] || [])).forEach((phrase, index) => {
                 const option = document.createElement('option');
                 option.value = phrase;
                 option.textContent = `العبارة ${index + 1} — ${phrase}`;
