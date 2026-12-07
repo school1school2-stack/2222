@@ -2569,41 +2569,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
 
-        // مصدر موحد لبيانات الحضور والغياب: تُستخدم القائمة نفسها في العدّ وفي نافذة التفاصيل.
-        function getStudentAttendanceEntries(studentId, categoryType = null) {
-            const normalizeStatus = value => {
-                const raw = String(value ?? '').trim().toLowerCase();
-                const aliases = {
-                    'حاضر': 'present', 'حضور': 'present',
-                    'غائب': 'absent', 'غياب': 'absent',
-                    'متأخر': 'late', 'متاخر': 'late', 'تأخر': 'late',
-                    'بعذر': 'excused', 'معذور': 'excused', 'عذر': 'excused'
-                };
-                return aliases[raw] || raw;
-            };
-            const entries = [];
-            Object.keys(allAttendanceRecords || {}).forEach(date => {
-                const dayRecords = allAttendanceRecords[date] || {};
-                const recordObj = dayRecords[studentId];
-                if (recordObj === undefined || recordObj === null) return;
-
-                // يدعم الصيغة المعتادة (كائن الحالة/الوقت) والصيغة النصية القديمة.
-                const rawStatus = (typeof recordObj === 'object')
-                    ? (recordObj.status ?? recordObj.state ?? recordObj.attendance ?? '')
-                    : recordObj;
-                const status = normalizeStatus(rawStatus);
-                if (!status) return;
-                if (categoryType && status !== categoryType) return;
-
-                entries.push({
-                    date,
-                    status,
-                    time: (typeof recordObj === 'object' && recordObj.time) ? recordObj.time : '-'
-                });
-            });
-            return entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        }
-
         function renderStudentPortalView() {
             const student = students.find(s => s.id === targetStudentId);
             if (!student) {
@@ -2626,12 +2591,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             let hasBehaviors = false;
             const sortedBehaviorDates = Object.keys(allBehaviorsRecords).sort().reverse();
 
-            const studentAttendanceEntries = getStudentAttendanceEntries(targetStudentId);
-            studentAttendanceEntries.forEach(entry => {
-                if (entry.status === 'present') present++;
-                else if (entry.status === 'absent') absent++;
-                else if (entry.status === 'late') late++;
-                else if (entry.status === 'excused') excused++;
+            sortedDates.forEach(date => {
+                const dayRecords = allAttendanceRecords[date] || {};
+                const recordObj = dayRecords[targetStudentId];
+                if (recordObj) {
+                    const st = typeof recordObj === 'object' && recordObj !== null ? recordObj.status : recordObj;
+                    if (st === 'present') present++;
+                    else if (st === 'absent') absent++;
+                    else if (st === 'late') late++;
+                    else if (st === 'excused') excused++;
+                }
             });
 
             sortedBehaviorDates.forEach(date => {
@@ -2767,22 +2736,31 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             title.textContent = typeTitle;
 
             if (['present', 'absent', 'late', 'excused'].includes(categoryType)) {
-                const matchingAttendanceEntries = getStudentAttendanceEntries(targetStudentId, categoryType);
-                matchingAttendanceEntries.forEach(entry => {
-                    listCount++;
-                    const card = document.createElement('div');
-                    card.className = "p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm";
-                    card.innerHTML = `
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-6 h-6 bg-white text-slate-700 font-bold text-xs rounded-md flex items-center justify-center border border-slate-300">${listCount}</span>
-                            <span class="font-bold text-slate-800 text-xs font-mono"><i class="fa-regular fa-calendar text-indigo-600 ml-1"></i> ${getArabicDayNameFromStr(entry.date)} ${entry.date}</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${badgeStyle}">${typeTitle}</span>
-                            <span class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border text-slate-600">⏰ ${entry.time}</span>
-                        </div>
-                    `;
-                    content.appendChild(card);
+                const sortedDates = Object.keys(allAttendanceRecords).sort().reverse();
+                sortedDates.forEach(date => {
+                    const dayRecords = allAttendanceRecords[date] || {};
+                    const recordObj = dayRecords[targetStudentId];
+                    if (recordObj) {
+                        const st = typeof recordObj === 'object' && recordObj !== null ? recordObj.status : recordObj;
+                        const timeStr = typeof recordObj === 'object' && recordObj !== null ? recordObj.time : '-';
+
+                        if (st === categoryType) {
+                            listCount++;
+                            const card = document.createElement('div');
+                            card.className = "p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm";
+                            card.innerHTML = `
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 bg-white text-slate-700 font-bold text-xs rounded-md flex items-center justify-center border border-slate-300">${listCount}</span>
+                                    <span class="font-bold text-slate-800 text-xs font-mono"><i class="fa-regular fa-calendar text-indigo-600 ml-1"></i> ${getArabicDayNameFromStr(date)} ${date}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg border ${badgeStyle}">${typeTitle}</span>
+                                    <span class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border text-slate-600">⏰ ${timeStr}</span>
+                                </div>
+                            `;
+                            content.appendChild(card);
+                        }
+                    }
                 });
             } else {
                 const sortedBehaviorDates = Object.keys(allBehaviorsRecords).sort().reverse();
