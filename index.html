@@ -2292,6 +2292,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 console.error("Students fetch error:", error);
                 if (cloudStatus) cloudStatus.textContent = "خطأ في الاتصال";
                 if (cloudIcon) cloudIcon.className = "fa-solid fa-cloud text-rose-400";
+                if (isMultiStudentReport) {
+                    const subtitle = document.getElementById('multiReportSubtitle');
+                    if (subtitle) subtitle.textContent = 'تعذر تحميل سجلات الطلاب من قاعدة البيانات. تحقق من اتصال الإنترنت وصلاحية القراءة.';
+                    const host = document.getElementById('multiStudentReportsList');
+                    if (host) host.innerHTML = '<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-7 text-rose-800">تعذر الاتصال بسجلات الطلاب في Firebase. بيانات الأسماء والفصول موجودة في الرابط، لكن عرض التقارير الكاملة يتطلب نجاح قراءة مجموعة attendance_students.</div>';
+                }
             });
 
             db.collection("attendance_records").onSnapshot((snapshot) => {
@@ -2411,33 +2417,88 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function renderMultiStudentReports() {
             const host = document.getElementById('multiStudentReportsList');
             const portal = document.getElementById('studentPortalContainer');
-            if (!host || !portal || !students.length) return;
+            if (!host || !portal) return;
             const loader = document.getElementById('instantLoader');
             if (loader) loader.style.setProperty('display', 'none', 'important');
-            const studentIndex = new Map(students.map(st => [String(st.id).trim(), st]));
-            const normalizeStudentText = value => String(value || '').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
-            const validStudents = (multiReportStudentIds.length || multiReportStudentInfo.length)
-                ? (multiReportStudentInfo.length ? multiReportStudentInfo : multiReportStudentIds.map(id => ({id}))).map(item => {
-                    const byId = item.id != null ? studentIndex.get(String(item.id).trim()) : null;
-                    if (byId) return byId;
-                    // احتياط: مطابقة الاسم والفصل إذا تغيّر معرّف سجل الطالب بين نسختين من قاعدة البيانات.
-                    if (item.name) return students.find(st => normalizeStudentText(st.name) === normalizeStudentText(item.name) && (!item.group || normalizeStudentText(st.group) === normalizeStudentText(item.group))) || null;
-                    return null;
-                }).filter(Boolean).filter((st, i, arr) => arr.findIndex(x => String(x.id) === String(st.id)) === i)
-                : students.filter(st => new URLSearchParams(location.search).get('mode') === 'view' && (new URLSearchParams(location.search).get('group') === 'الجميع' || st.group === new URLSearchParams(location.search).get('group')));
+
+            const requested = (multiReportStudentInfo && multiReportStudentInfo.length)
+                ? multiReportStudentInfo
+                : (multiReportStudentIds || []).map(id => ({ id: String(id) }));
+            const normalize = value => String(value || '')
+                .normalize('NFKC')
+                .replace(/[\u064B-\u065F\u0670]/g, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/[ىي]/g, 'ي')
+                .replace(/[\u0640]/g, '')
+                .replace(/[\/\\\-–—]+/g, ' ')
+                .replace(/\s+/g, ' ').trim().toLowerCase();
+
+            const resolved = requested.map(item => {
+                const id = String(item.id || '').trim();
+                let match = id ? students.find(st => String(st.id).trim() === id) : null;
+                if (!match && item.name) {
+                    const sameName = students.filter(st => normalize(st.name) === normalize(item.name));
+                    if (sameName.length === 1) match = sameName[0];
+                    else if (sameName.length > 1 && item.group) {
+                        match = sameName.find(st => normalize(st.group) === normalize(item.group)) || null;
+                    }
+                }
+                return { item, student: match };
+            });
+            const validStudents = resolved.filter(x => x.student).map(x => x.student)
+                .filter((st, i, arr) => arr.findIndex(x => String(x.id) === String(st.id)) === i);
             const ctx = window.referralContext || {};
-            document.getElementById('multiReportSubtitle').textContent = validStudents.length
-                ? `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`
-                : ((multiReportStudentIds.length || multiReportStudentInfo.length) ? `تعذر مطابقة الطلاب المحددين مع سجلات قاعدة البيانات. المعرّفات المرسلة: ${multiReportStudentIds.length || multiReportStudentInfo.length}، والسجلات المحمّلة: ${students.length}. تأكد من اتصال قاعدة البيانات وصلاحية القراءة، ثم أنشئ رابطًا جديدًا.` : (students.length ? 'لا يوجد طلاب لعرضهم في هذا التقرير.' : 'جارٍ انتظار تحميل سجلات الطلاب من قاعدة البيانات...'));
-            document.getElementById('referralRecipientBadge').textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
-            document.getElementById('referralPageTitle').textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
-            document.getElementById('referralStudentCount').textContent = validStudents.length;
-            document.getElementById('referralClassNames').textContent = [...new Set(validStudents.map(st => st.group))].join('، ') || '—';
-            document.getElementById('referralDateLabel').textContent = new Date().toLocaleDateString('ar-SA');
-            document.getElementById('referralDetailsText').textContent = (ctx.category ? `نوع الملاحظة: ${ctx.category}\n\n` : '') + (ctx.details || 'يرجى الاطلاع على التقارير الفردية وإضافة التوجيه أو الإجراء المناسب لكل طالب.');
-            const namesBox = document.getElementById('referralStudentNames'); namesBox.innerHTML = '';
-            validStudents.forEach((st, i) => { const tag=document.createElement('span'); tag.className='rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 px-3 py-1.5 text-xs font-black'; tag.textContent=`${i+1}. ${st.name} — ${st.group}`; namesBox.appendChild(tag); });
+            const countEl = document.getElementById('referralStudentCount');
+            const classesEl = document.getElementById('referralClassNames');
+            const namesBox = document.getElementById('referralStudentNames');
+            const subtitle = document.getElementById('multiReportSubtitle');
+
+            // Keep the referral header informative even if the database records have not loaded yet.
+            const displayPeople = resolved.map(x => x.student || x.item).filter(x => x && (x.name || x.id));
+            if (countEl) countEl.textContent = String(requested.length || validStudents.length);
+            if (classesEl) classesEl.textContent = [...new Set(displayPeople.map(x => x.group).filter(Boolean))].join('، ') || '—';
+            if (subtitle) {
+                if (validStudents.length === requested.length && requested.length) {
+                    subtitle.textContent = `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`;
+                } else if (requested.length && students.length) {
+                    subtitle.textContent = `تم العثور على ${validStudents.length} من أصل ${requested.length} طالبًا. قد يتعذر عرض بعض التقارير بسبب عدم تطابق السجلات.`;
+                } else if (requested.length) {
+                    subtitle.textContent = `تم استلام أسماء ${requested.length} طلاب، وجارٍ تحميل سجلاتهم من قاعدة البيانات...`;
+                } else {
+                    subtitle.textContent = students.length ? 'لا توجد أسماء طلاب محددة في رابط الإحالة.' : 'لم تصل سجلات الطلاب من قاعدة البيانات بعد.';
+                }
+            }
+            const recipientBadge = document.getElementById('referralRecipientBadge');
+            if (recipientBadge) recipientBadge.textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
+            const titleEl = document.getElementById('referralPageTitle');
+            if (titleEl) titleEl.textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
+            const dateEl = document.getElementById('referralDateLabel');
+            if (dateEl) dateEl.textContent = new Date().toLocaleDateString('ar-SA');
+            const detailsEl = document.getElementById('referralDetailsText');
+            if (detailsEl) detailsEl.textContent = (ctx.category ? `نوع الملاحظة: ${ctx.category}\n\n` : '') + (ctx.details || 'يرجى الاطلاع على التقارير الفردية وإضافة التوجيه أو الإجراء المناسب لكل طالب.');
+
+            if (namesBox) {
+                namesBox.innerHTML = '';
+                displayPeople.forEach((person, i) => {
+                    const tag = document.createElement('span');
+                    tag.className = 'rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 px-3 py-1.5 text-xs font-black';
+                    tag.textContent = `${i + 1}. ${person.name || 'طالب'} — ${person.group || 'الفصل غير محدد'}`;
+                    namesBox.appendChild(tag);
+                });
+            }
+
             host.innerHTML = '';
+            if (!validStudents.length) {
+                const message = document.createElement('div');
+                message.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900';
+                message.textContent = requested.length
+                    ? (students.length
+                        ? `تم استلام ${requested.length} طالبًا من الرابط، لكن لم يتم العثور على سجلاتهم في قاعدة البيانات. الأسماء ظاهرة أعلاه؛ يلزم التحقق من اتصال Firebase وصلاحية قراءة مجموعة attendance_students أو التأكد من أن الرابط والمنصة يستخدمان قاعدة البيانات نفسها.`
+                        : 'تم استلام بيانات الطلاب من الرابط، لكن سجلات قاعدة البيانات لم تصل بعد. انتظر اكتمال الاتصال ثم حدّث الصفحة.')
+                    : 'لا توجد بيانات طلاب في رابط الإحالة.';
+                host.appendChild(message);
+            }
+
             const previousTarget = targetStudentId;
             validStudents.forEach((student, index) => {
                 targetStudentId = student.id;
@@ -2452,9 +2513,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — الفصل: ${student.group}`;
                 card.prepend(title);
                 host.appendChild(card);
-                const reply = document.createElement('div'); reply.className='referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4'; reply.dataset.studentId=student.id;
+                const reply = document.createElement('div');
+                reply.className = 'referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4';
+                reply.dataset.studentId = student.id;
                 reply.innerHTML = `<div class="flex items-center gap-2 text-emerald-900 font-black text-sm mb-2"><i class="fa-solid fa-comment-dots"></i> رد ${escapeHtml(ctx.recipient || 'الوكيل/المرشد')} وملاحظته</div><div id="referralSaved_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div><label class="block text-xs font-bold text-slate-700 mb-1">كتابة الرد أو الإجراء المتخذ</label><textarea id="referralReply_${student.id}" rows="3" class="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm" placeholder="اكتب التوجيه، الإجراء، أو الملاحظة الخاصة بهذا الطالب..."></textarea><div class="flex flex-wrap justify-between items-center gap-2 mt-2"><input id="referralResponder_${student.id}" class="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs" placeholder="اسم الوكيل / المرشد (اختياري)"><button onclick="saveReferralReply('${student.id}')" class="no-print bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال الرد وحفظه</button></div>`;
-                host.appendChild(reply); loadReferralReplies(student.id, `referralSaved_${student.id}`);
+                host.appendChild(reply);
+                loadReferralReplies(student.id, `referralSaved_${student.id}`);
             });
             targetStudentId = previousTarget;
         }
