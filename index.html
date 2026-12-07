@@ -1083,26 +1083,26 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-black text-slate-700 mb-1">الوكيل المسؤول عن الإحالة</label>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-black text-slate-700 mb-1">اختر جهة واحدة فقط لإرسال التقرير إليها</label>
+                        <select id="referralRecipientSelect" onchange="updateRecipientFieldsVisibility(); updateShareUrl()" class="w-full border border-indigo-300 rounded-xl px-3 py-2.5 text-sm font-black bg-indigo-50">
+                            <option value="وكيل المدرسة">وكيل المدرسة فقط</option>
+                            <option value="المرشد الطلابي">المرشد الطلابي فقط</option>
+                        </select>
+                    </div>
+                    <div id="assignedAgentField">
+                        <label class="block text-xs font-black text-slate-700 mb-1">اسم الوكيل المختار</label>
                         <select id="assignedAgentSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
                             <option value="ماجد الخزيم">ماجد الخزيم</option>
                             <option value="يزيد الشثري">يزيد الشثري</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-black text-slate-700 mb-1">المرشد الطلابي المسؤول</label>
+                    <div id="assignedCounselorField" class="hidden">
+                        <label class="block text-xs font-black text-slate-700 mb-1">اسم المرشد الطلابي المختار</label>
                         <select id="assignedCounselorSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
                             <option value="عبدالعزيز العتيبي">عبدالعزيز العتيبي</option>
                             <option value="عبدالمجيد الأحيدب">عبدالمجيد الأحيدب</option>
                             <option value="علي الناصر">علي الناصر</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-black text-slate-700 mb-1">جهة الإحالة</label>
-                        <select id="referralRecipientSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
-                            <option value="وكيل المدرسة">وكيل المدرسة</option>
-                            <option value="المرشد الطلابي">المرشد الطلابي</option>
                         </select>
                     </div>
                     <div>
@@ -2193,7 +2193,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.getElementById('dailySection').classList.remove('hidden');
         }
 
+        function updateRecipientFieldsVisibility() {
+            const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
+            const agentField = document.getElementById('assignedAgentField');
+            const counselorField = document.getElementById('assignedCounselorField');
+            const isCounselor = recipient === 'المرشد الطلابي';
+            if (agentField) agentField.classList.toggle('hidden', isCounselor);
+            if (counselorField) counselorField.classList.toggle('hidden', !isCounselor);
+        }
+
         function updateShareUrl() {
+            updateRecipientFieldsVisibility();
             const selectedIds = Array.from(managerSelectedStudentIds || []);
             const ids = selectedIds.length ? selectedIds : getManagerEligibleStudents().map(st => st.id);
             const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
@@ -2207,7 +2217,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 params.set('studentData', JSON.stringify(selectedRecords.map(st => ({id:String(st.id), name:st.name, group:st.group}))));
                 params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
             } else { params.set('mode', 'view'); params.set('group', activeGroup); }
-            params.set('recipient', recipient); params.set('agentName', document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم'); params.set('counselorName', document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي'); params.set('referralTitle', title);
+            params.set('recipient', recipient);
+            if (recipient === 'المرشد الطلابي') {
+                params.set('counselorName', document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي');
+            } else {
+                params.set('agentName', document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم');
+            }
+            params.set('referralTitle', title);
             const categoryChoice = document.getElementById('referralCategorySelect')?.value || '';
             const customCategory = document.getElementById('referralCustomCategoryInput')?.value.trim() || '';
             const category = categoryChoice === 'أخرى' ? customCategory : categoryChoice;
@@ -2495,7 +2511,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const assignedRecipientName = (ctx.recipient || 'وكيل المدرسة') === 'المرشد الطلابي'
                 ? (ctx.counselorName || 'عبدالعزيز العتيبي')
                 : (ctx.agentName || 'ماجد الخزيم');
-            if (recipientBadge) recipientBadge.textContent = `جهة الإحالة: ${assignedRecipientName}`;
+            if (recipientBadge) recipientBadge.textContent = `جهة الإحالة: ${(ctx.recipient || 'وكيل المدرسة')} — ${assignedRecipientName}`;
             const titleEl = document.getElementById('referralPageTitle');
             if (titleEl) titleEl.textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
             const dateEl = document.getElementById('referralDateLabel');
@@ -2516,13 +2532,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             host.innerHTML = '';
             const progressBar = document.createElement('div');
             progressBar.id = 'referralProgressSummary';
-            progressBar.className = 'mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2';
-            progressBar.innerHTML = `<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 font-black text-indigo-900 text-sm"><span id="agentPendingCount">جارٍ التحميل...</span></div><div class="rounded-xl bg-teal-50 border border-teal-200 p-3 font-black text-teal-900 text-sm"><span id="counselorPendingCount">اختر الجهة لعرض طلابها</span></div>`;
+            progressBar.className = 'mb-4 grid grid-cols-1 gap-2';
+            const selectedRole = (window.referralContext?.recipient || 'وكيل المدرسة').includes('مرشد') ? 'counselor' : 'agent';
+            progressBar.innerHTML = `<div class="rounded-xl ${selectedRole === 'agent' ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-teal-50 border-teal-200 text-teal-900'} border p-3 font-black text-sm"><span id="${selectedRole === 'agent' ? 'agentPendingCount' : 'counselorPendingCount'}">جارٍ تحميل حالة ${selectedRole === 'agent' ? 'الوكيل' : 'المرشد'}...</span></div>`;
             host.appendChild(progressBar);
-            const roleChooser = document.createElement('div');
-            roleChooser.className = 'mb-4 grid grid-cols-2 gap-3';
-            roleChooser.innerHTML = `<button type="button" id="chooseAgentRole" onclick="switchReferralRole('agent')" class="rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 p-3 font-black">وكيل المدرسة</button><button type="button" id="chooseCounselorRole" onclick="switchReferralRole('counselor')" class="rounded-xl border-2 border-slate-200 bg-white text-slate-700 p-3 font-black">المرشد الطلابي</button>`;
-            host.appendChild(roleChooser);
             const studentsList = document.createElement('div');
             studentsList.id = 'referralStudentsList';
             studentsList.className = 'space-y-3';
@@ -2619,14 +2632,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         </div>
                     </div>`;
                 };
-                reply.innerHTML = `<div class="font-black text-slate-900 text-sm">اضغط على اسم الوكيل أو المرشد لفتح تفاصيل المتابعة</div>${makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo')}${makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
-                reply.querySelectorAll('.referral-role-panel').forEach(panel => {
-                    if (panel.dataset.referralRole !== window.activeReferralRole) panel.classList.add('hidden');
-                });
+                const selectedRole = (window.referralContext?.recipient || 'وكيل المدرسة').includes('مرشد') ? 'counselor' : 'agent';
+                reply.innerHTML = `<div class="font-black text-slate-900 text-sm">المتابعة مخصصة لـ ${selectedRole === 'agent' ? 'وكيل المدرسة' : 'المرشد الطلابي'} فقط</div>${selectedRole === 'agent' ? makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo') : makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
                 studentDetails.appendChild(reply);
                 reportCardsFragment.appendChild(studentItem);
-                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_agent_${student.id}` });
-                pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_counselor_${student.id}` });
+                pendingReferralReplyLoads.push({ studentId: student.id, elementId: selectedRole === 'agent' ? `referralSaved_agent_${student.id}` : `referralSaved_counselor_${student.id}` });
             });
             studentsList.appendChild(reportCardsFragment);
             switchReferralRole(window.activeReferralRole);
@@ -4698,7 +4708,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
             const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${validSelectedCount})` : `تقارير طلاب الفصل (${activeGroup})`;
             const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
-            const rawMessage = `سعادة ${recipient} المحترم،\n\nنحيل لكم ${scopeText} للاطلاع والمتابعة.\nعنوان الإحالة: ${document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم'}\nالتفاصيل: ${document.getElementById('referralDetailsInput')?.value || 'يرجى الاطلاع على التقارير وإضافة التوجيه المناسب.'}\n\nرابط التقارير والرد: \n${shareUrl}\n\nيمكنكم كتابة رد مستقل لكل طالب من داخل التقرير، وسيحفظ في سجله.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
+            const recipientName = recipient === 'المرشد الطلابي' ? (document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي') : (document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم');
+            const rawMessage = `سعادة ${recipient} / ${recipientName} المحترم،\n\nنحيل لكم ${scopeText} للاطلاع والمتابعة.\nعنوان الإحالة: ${document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم'}\nالتفاصيل: ${document.getElementById('referralDetailsInput')?.value || 'يرجى الاطلاع على التقارير وإضافة التوجيه المناسب.'}\n\nرابط التقارير والرد: \n${shareUrl}\n\nيمكنكم كتابة رد مستقل لكل طالب من داخل التقرير، وسيحفظ في سجله.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(rawMessage)}`, '_blank');
         }
 
