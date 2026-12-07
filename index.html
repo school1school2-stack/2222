@@ -591,6 +591,7 @@
                                     <option value="backup_json">💾 نسخة احتياطية (JSON)</option>
                                     <option value="restore_json">📂 استعادة النسخة الاحتياطية</option>
                                     <option value="export_excel">📊 تصدير كشف Excel / CSV</option>
+                                    <option value="sent_referrals">📨 التقارير المرسلة للوكيل والمرشد</option>
                                 </select>
                             </div>
                             <input type="file" id="restoreBackupInput" accept=".json" onchange="restoreAttendanceBackupJSON(event)" class="hidden">
@@ -1181,6 +1182,34 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         </div>
     </div>
 
+
+    <div id="sentReferralsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] overflow-hidden flex flex-col">
+            <div class="p-4 bg-indigo-900 text-white flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-black text-base">التقارير المرسلة للوكيل والمرشد</h3>
+                    <p class="text-xs text-indigo-200 mt-1">اختر تقريرًا سابقًا لتعديله أو حذف طالب منه</p>
+                </div>
+                <button type="button" onclick="closeSentReferralsModal()" class="text-white text-xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-3 border-b bg-slate-50 flex flex-wrap gap-2 items-center">
+                <select id="sentReferralsFilter" onchange="loadSentReferrals()" class="border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+                    <option value="all">كل التقارير</option>
+                    <option value="وكيل المدرسة">تقارير الوكيل</option>
+                    <option value="المرشد الطلابي">تقارير المرشد</option>
+                </select>
+                <button type="button" onclick="loadSentReferrals()" class="px-3 py-2 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-black"><i class="fa-solid fa-rotate ml-1"></i> تحديث</button>
+                <span id="sentReferralsCount" class="text-xs text-slate-500 mr-auto"></span>
+            </div>
+            <div id="sentReferralsList" class="p-3 sm:p-4 overflow-y-auto space-y-3">
+                <p class="text-sm text-slate-500 text-center p-5">جارٍ تحميل التقارير...</p>
+            </div>
+            <div class="p-3 border-t bg-slate-50 flex justify-end">
+                <button type="button" onclick="closeSentReferralsModal()" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyBkCO7FDQXd89YDf843J4_AtvEFvzzt-R0",
@@ -1260,6 +1289,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let multiReportStudentIds = [];
         let multiReportStudentInfo = [];
         let managerSelectedStudentIds = new Set();
+        let managerSelectionExplicit = false;
         let currentReferralId = null;
         let targetStudentId = null;
         let activeGroup = 'الجميع'; 
@@ -1668,6 +1698,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 document.getElementById('restoreBackupInput').click();
             } else if (val === 'export_excel') {
                 exportToCSV();
+            } else if (val === 'sent_referrals') {
+                openSentReferralsModal();
             }
         }
 
@@ -2209,14 +2241,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function updateShareUrl() {
             updateRecipientFieldsVisibility();
             const selectedIds = Array.from(managerSelectedStudentIds || []);
-            const ids = selectedIds.length ? selectedIds : getManagerEligibleStudents().map(st => st.id);
+            const ids = managerSelectionExplicit ? selectedIds : getManagerEligibleStudents().map(st => st.id);
             const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
             const title = document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم';
             const details = document.getElementById('referralDetailsInput')?.value || '';
             if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
             const params = new URLSearchParams();
             if (ids.length) {
-                const selectedRecords = getManagerEligibleStudents().filter(st => ids.some(id => String(id) === String(st.id)));
+                const selectedRecords = students.filter(st => ids.some(id => String(id) === String(st.id)));
                 params.set('studentIds', JSON.stringify(ids.map(id => String(id))));
                 params.set('studentData', JSON.stringify(selectedRecords.map(st => ({id:String(st.id), name:st.name, group:st.group}))));
                 params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
@@ -4683,7 +4715,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function shareReportWithManager() {
             // احتفظ بنفس قائمة الإحالة ومعرفها عند فتح النافذة مرة أخرى لتعديل الإحالة المرسلة.
-            if (!currentReferralId) managerSelectedStudentIds = new Set();
+            if (!currentReferralId) {
+                managerSelectedStudentIds = new Set();
+                managerSelectionExplicit = false;
+            }
             if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
             const search = document.getElementById('managerStudentSearch');
             if (search) search.value = '';
@@ -4691,6 +4726,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (addedNotice) addedNotice.textContent = '';
             renderManagerStudentChoices();
             updateShareUrl();
+            const copyButton = document.querySelector('#shareModal button[onclick="copyShareUrl()"]');
+            if (copyButton) copyButton.innerHTML = '<i class="fa-solid fa-copy"></i> حفظ الإحالة ونسخ الرابط';
             document.getElementById('shareModal').classList.remove('hidden');
             updateFloatingClockVisibility();
         }
@@ -4715,6 +4752,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 cb.type = 'checkbox'; cb.checked = managerSelectedStudentIds.has(st.id);
                 cb.className = 'w-4 h-4';
                 cb.addEventListener('change', () => {
+                    managerSelectionExplicit = true;
                     if (cb.checked) managerSelectedStudentIds.add(st.id);
                     else managerSelectedStudentIds.delete(st.id);
                     updateManagerSelectionCount();
@@ -4735,6 +4773,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 return;
             }
             managerSelectedStudentIds = new Set(selected);
+            managerSelectionExplicit = true;
             updateManagerSelectionCount();
             updateShareUrl();
             const notice = document.getElementById('managerAddedNotice');
@@ -4744,6 +4783,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function toggleManagerStudentSelection(checked) {
             const query = (document.getElementById('managerStudentSearch')?.value || '').trim().toLowerCase();
+            managerSelectionExplicit = true;
             getManagerEligibleStudents().filter(st => st.name.toLowerCase().includes(query)).forEach(st => {
                 if (checked) managerSelectedStudentIds.add(st.id);
                 else managerSelectedStudentIds.delete(st.id);
@@ -4758,7 +4798,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const list = document.getElementById('managerAddedStudentsList');
             if (list) {
                 list.innerHTML = '';
-                const chosen = getManagerEligibleStudents().filter(st => managerSelectedStudentIds.has(st.id) || managerSelectedStudentIds.has(String(st.id)));
+                const chosen = students.filter(st => managerSelectedStudentIds.has(st.id) || managerSelectedStudentIds.has(String(st.id)));
                 if (!chosen.length) list.innerHTML = '<span class="text-xs text-slate-500">لم تتم إضافة طلاب محددين — سيُشارك الفصل كاملاً</span>';
                 chosen.forEach(st => {
                     const chip = document.createElement('span');
@@ -4772,6 +4812,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function removeStudentFromCurrentReferral(studentId) {
+            managerSelectionExplicit = true;
             managerSelectedStudentIds.delete(studentId);
             managerSelectedStudentIds.delete(String(studentId));
             updateManagerSelectionCount();
@@ -4783,21 +4824,163 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         async function persistCurrentReferral() {
             const ids = Array.from(managerSelectedStudentIds).map(String);
-            const selectedRecords = getManagerEligibleStudents().filter(st => ids.includes(String(st.id))).map(st => ({id:String(st.id), name:st.name, group:st.group}));
+            if (managerSelectionExplicit && !ids.length) {
+                throw new Error('لا يمكن حفظ إحالة بلا طلاب. أضف طالبًا واحدًا على الأقل أو اترك اختيار الفصل كاملًا.');
+            }
+            const selectedRecords = students.filter(st => ids.includes(String(st.id))).map(st => ({id:String(st.id), name:st.name, group:st.group}));
             const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
             const data = {
-                studentIds: ids.length ? ids : getManagerEligibleStudents().map(st => String(st.id)),
-                studentData: ids.length ? selectedRecords : getManagerEligibleStudents().map(st => ({id:String(st.id), name:st.name, group:st.group})),
+                studentIds: managerSelectionExplicit ? ids : getManagerEligibleStudents().map(st => String(st.id)),
+                studentData: managerSelectionExplicit ? selectedRecords : getManagerEligibleStudents().map(st => ({id:String(st.id), name:st.name, group:st.group})),
                 recipient,
                 agentName: document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم',
                 counselorName: document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي',
                 title: document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم',
                 details: document.getElementById('referralDetailsInput')?.value || '',
                 category: (document.getElementById('referralCategorySelect')?.value === 'أخرى' ? document.getElementById('referralCustomCategoryInput')?.value : document.getElementById('referralCategorySelect')?.value) || '',
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
             };
-            await db.collection('student_referrals').doc(currentReferralId).set(data, {merge:true});
+            const referralRef = db.collection('student_referrals').doc(currentReferralId);
+            const existingReferral = await referralRef.get();
+            if (!existingReferral.exists) data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+            await referralRef.set(data, {merge:true});
             return data;
+        }
+
+
+        function openSentReferralsModal() {
+            const modal = document.getElementById('sentReferralsModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            loadSentReferrals();
+        }
+
+        function closeSentReferralsModal() {
+            const modal = document.getElementById('sentReferralsModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function referralDateLabel(value) {
+            try {
+                const date = value && typeof value.toDate === 'function' ? value.toDate() :
+                    (value && value.seconds ? new Date(value.seconds * 1000) : (value ? new Date(value) : null));
+                return date && !Number.isNaN(date.getTime()) ? date.toLocaleString('ar-SA') : 'تاريخ غير محدد';
+            } catch (_) { return 'تاريخ غير محدد'; }
+        }
+
+        async function loadSentReferrals() {
+            const box = document.getElementById('sentReferralsList');
+            const count = document.getElementById('sentReferralsCount');
+            if (!box) return;
+            box.innerHTML = '<p class="text-sm text-slate-500 text-center p-5">جارٍ تحميل التقارير...</p>';
+            try {
+                const snap = await db.collection('student_referrals').get();
+                const filter = document.getElementById('sentReferralsFilter')?.value || 'all';
+                const reports = snap.docs.map(doc => ({id:doc.id, ...(doc.data() || {})}))
+                    .filter(item => filter === 'all' || (item.recipient || 'وكيل المدرسة') === filter)
+                    .sort((a,b) => {
+                        const time = x => x.updatedAt?.toMillis?.() || x.createdAt?.toMillis?.() || 0;
+                        return time(b) - time(a);
+                    });
+                if (count) count.textContent = `${reports.length} تقرير`;
+                if (!reports.length) {
+                    box.innerHTML = '<div class="text-center p-8 text-sm text-slate-500 border border-dashed rounded-xl">لا توجد تقارير محفوظة لهذه الجهة حتى الآن. التقارير التي أُرسلت قبل حفظها في المنصة قد لا تظهر هنا.</div>';
+                    return;
+                }
+                box.innerHTML = '';
+                reports.forEach(report => {
+                    const ids = Array.isArray(report.studentIds) ? report.studentIds : [];
+                    const people = Array.isArray(report.studentData) ? report.studentData : [];
+                    const recipient = report.recipient || 'وكيل المدرسة';
+                    const who = recipient === 'المرشد الطلابي' ? (report.counselorName || 'المرشد الطلابي') : (report.agentName || 'وكيل المدرسة');
+                    const card = document.createElement('div');
+                    card.className = 'border border-slate-200 rounded-xl p-3 sm:p-4 bg-white shadow-sm';
+                    const top = document.createElement('div');
+                    top.className = 'flex flex-wrap justify-between gap-2 items-start';
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+                    const heading = document.createElement('div');
+                    heading.className = 'font-black text-slate-900 text-sm';
+                    heading.textContent = report.title || 'إحالة للمتابعة واتخاذ ما يلزم';
+                    const meta = document.createElement('div');
+                    meta.className = 'text-xs text-slate-500 mt-1 leading-6';
+                    meta.textContent = `${recipient} — ${who} | ${ids.length || people.length} طالب | ${referralDateLabel(report.updatedAt || report.createdAt)}`;
+                    info.append(heading, meta);
+                    const actions = document.createElement('div');
+                    actions.className = 'flex gap-2 shrink-0';
+                    const edit = document.createElement('button');
+                    edit.type = 'button';
+                    edit.className = 'rounded-lg bg-indigo-600 text-white px-3 py-2 text-xs font-black';
+                    edit.innerHTML = '<i class="fa-solid fa-pen ml-1"></i> تعديل التقرير';
+                    edit.addEventListener('click', () => editSentReferral(report.id));
+                    actions.append(edit);
+                    top.append(info, actions);
+                    card.append(top);
+                    if (report.details) {
+                        const details = document.createElement('p');
+                        details.className = 'text-xs text-slate-600 mt-2 whitespace-pre-wrap';
+                        details.textContent = report.details;
+                        card.append(details);
+                    }
+                    const names = document.createElement('p');
+                    names.className = 'text-xs text-slate-500 mt-2';
+                    names.textContent = people.length ? `الطلاب: ${people.map(x => x.name).filter(Boolean).join('، ')}` : '';
+                    if (names.textContent) card.append(names);
+                    box.append(card);
+                });
+            } catch (e) {
+                console.error('Load sent referrals:', e);
+                box.innerHTML = '<p class="text-sm text-rose-700 bg-rose-50 rounded-xl p-4">تعذر تحميل التقارير. تحقق من صلاحية قراءة مجموعة student_referrals في Firebase.</p>';
+            }
+        }
+
+        async function editSentReferral(referralId) {
+            try {
+                const doc = await db.collection('student_referrals').doc(referralId).get();
+                if (!doc.exists) {
+                    showToast('لم يعد هذا التقرير موجودًا في قاعدة البيانات.', 'warning');
+                    await loadSentReferrals();
+                    return;
+                }
+                const data = doc.data() || {};
+                currentReferralId = referralId;
+                const ids = Array.isArray(data.studentIds) ? data.studentIds.map(String) : [];
+                managerSelectedStudentIds = new Set(ids);
+                managerSelectionExplicit = true;
+                document.getElementById('referralRecipientSelect').value = data.recipient || 'وكيل المدرسة';
+                document.getElementById('assignedAgentSelect').value = data.agentName || 'ماجد الخزيم';
+                document.getElementById('assignedCounselorSelect').value = data.counselorName || 'عبدالعزيز العتيبي';
+                document.getElementById('referralTitleInput').value = data.title || 'إحالة للمتابعة واتخاذ ما يلزم';
+                document.getElementById('referralDetailsInput').value = data.details || '';
+                const categorySelect = document.getElementById('referralCategorySelect');
+                const customCategory = document.getElementById('referralCustomCategoryInput');
+                const categoryValue = data.category || '';
+                if (categorySelect) {
+                    const optionExists = Array.from(categorySelect.options).some(o => o.value === categoryValue);
+                    categorySelect.value = optionExists ? categoryValue : (categoryValue ? 'أخرى' : '');
+                }
+                if (customCategory) {
+                    customCategory.value = categorySelect?.value === 'أخرى' ? categoryValue : '';
+                    customCategory.classList.toggle('hidden', categorySelect?.value !== 'أخرى');
+                }
+                updateRecipientFieldsVisibility();
+                renderManagerStudentChoices();
+                updateShareUrl();
+                closeSentReferralsModal();
+                document.getElementById('shareModal').classList.remove('hidden');
+                const notice = document.getElementById('managerAddedNotice');
+                if (notice) notice.textContent = 'أنت تعدل تقريرًا مرسلًا سابقًا. احذف أي طالب من القائمة ثم اضغط «حفظ التعديلات» لتحديث الرابط نفسه لدى الوكيل أو المرشد.';
+                const copyButton = document.querySelector('#shareModal button[onclick="copyShareUrl()"]');
+                if (copyButton) copyButton.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات ونسخ الرابط';
+                showToast('تم فتح التقرير السابق للتعديل. احفظ التعديلات لتحديث الرابط نفسه.', 'success');
+            } catch (e) {
+                console.error('Edit sent referral:', e);
+                showToast('تعذر فتح التقرير للتعديل. تحقق من صلاحيات Firebase.', 'warning');
+            }
         }
 
         function closeShareModal() {
