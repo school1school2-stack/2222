@@ -100,6 +100,9 @@
         html.direct-view-mode #mainDashboardContainer { display: none !important; }
         html.direct-view-mode #instantLoader { display: flex !important; }
     </style>
+<style>
+@media print { body { background:#fff !important; } #multiStudentReportsContainer { max-width:100% !important; margin:0 !important; padding:0 !important; } .no-print, #readOnlyBanner, header, #instantLoader { display:none !important; } #referralPrintHeader, #multiStudentReportsList > section { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; } #multiStudentReportsList > section { margin-bottom:12px; } textarea, input { border:1px solid #94a3b8 !important; } }
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -160,9 +163,31 @@
     <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-6">
 
         <div id="multiStudentReportsContainer" class="hidden max-w-5xl mx-auto mt-6 space-y-5">
-            <div class="bg-indigo-950 text-white rounded-2xl p-5 shadow-lg">
-                <h2 class="text-xl font-black">تقارير الطلاب المحددين</h2>
-                <p id="multiReportSubtitle" class="text-sm text-indigo-200 mt-1">عرض شامل للقراءة فقط</p>
+            <div id="referralPrintHeader" class="rounded-3xl overflow-hidden shadow-xl border border-indigo-200 bg-white">
+                <div class="bg-gradient-to-l from-indigo-950 via-indigo-800 to-sky-700 text-white p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <span class="text-xs font-black tracking-wide bg-white/15 border border-white/25 rounded-full px-4 py-2">نموذج إحالة ومتابعة طلابية</span>
+                        <span id="referralRecipientBadge" class="text-xs font-black bg-amber-300 text-indigo-950 rounded-full px-4 py-2">جهة الإحالة: وكيل المدرسة</span>
+                    </div>
+                    <h2 id="referralPageTitle" class="text-2xl font-black mt-4">إحالة للمتابعة واتخاذ ما يلزم</h2>
+                    <p class="text-sm text-indigo-100 mt-2">نأمل الاطلاع على التقارير الفردية للطلاب الموضحة أدناه، وإضافة التوجيه أو الإجراء المناسب لكل طالب.</p>
+                </div>
+                <div class="p-5 sm:p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3"><div class="text-xs text-indigo-600 font-bold">عدد الطلاب المحالين</div><div id="referralStudentCount" class="text-2xl font-black text-indigo-950">0</div></div>
+                        <div class="rounded-xl bg-sky-50 border border-sky-100 p-3"><div class="text-xs text-sky-700 font-bold">الفصول</div><div id="referralClassNames" class="text-sm font-black text-sky-950 mt-1">—</div></div>
+                        <div class="rounded-xl bg-amber-50 border border-amber-100 p-3"><div class="text-xs text-amber-700 font-bold">تاريخ الإحالة</div><div id="referralDateLabel" class="text-sm font-black text-amber-950 mt-1">—</div></div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-100 px-4 py-2 text-sm font-black text-slate-800">أسماء الطلاب والفصول</div>
+                        <div id="referralStudentNames" class="p-3 flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="rounded-xl bg-rose-50 border-r-4 border-rose-500 p-4">
+                        <div class="font-black text-rose-900 text-sm mb-1">تفاصيل الإحالة والإجراء المطلوب</div>
+                        <p id="referralDetailsText" class="text-sm text-slate-700 whitespace-pre-wrap leading-7">يرجى الاطلاع على التقارير وإضافة التوجيه المناسب.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500"><span>إعداد وإحالة: أ/ عبدالعزيز الفيفي</span><button onclick="window.print()" class="no-print bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl px-4 py-2 font-black"><i class="fa-solid fa-print ml-1"></i> طباعة التقرير</button></div>
+                </div>
             </div>
             <div id="multiStudentReportsList" class="space-y-5"></div>
         </div>
@@ -296,7 +321,7 @@
                             <option value="" selected disabled>⚙️ الإيميلات والمشاركة...</option>
                             <option value="students_emails">👥 قائمة الطلاب والإيميلات</option>
                             <option value="student_portal">🎓 بوابة الطلاب (دخول بالإيميل)</option>
-                            <option value="share_manager">📤 مشاركة التقرير مع المدير</option>
+                            <option value="share_manager">📤 مشاركة الإحالة مع الوكيل أو المرشد</option>
                         </select>
                     </div>
                 </div>
@@ -990,7 +1015,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             <div class="p-5 bg-indigo-900 text-white flex justify-between items-center">
                 <h3 class="text-lg font-bold flex items-center gap-2">
                     <i class="fa-solid fa-paper-plane text-amber-300"></i>
-                    مشاركة التقرير مع المدير
+                    مشاركة الإحالة مع الوكيل أو المرشد
                 </h3>
                 <button onclick="closeShareModal()" class="text-indigo-200 hover:text-white transition">
                     <i class="fa-solid fa-xmark text-xl"></i>
@@ -1001,6 +1026,24 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 <p class="text-xs text-slate-600 leading-relaxed font-semibold">
                     يمكنك إرسال رابط لوحة المتابعة الشاملة مباشرة للمدير (بصلاحية العرض والقراءة فقط دون تعديل) أو نسخ الرابط:
                 </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">جهة الإحالة</label>
+                        <select id="referralRecipientSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+                            <option value="وكيل المدرسة">وكيل المدرسة</option>
+                            <option value="المرشد الطلابي">المرشد الطلابي</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">عنوان الإحالة</label>
+                        <input id="referralTitleInput" oninput="updateShareUrl()" value="إحالة للمتابعة واتخاذ ما يلزم" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-700 mb-1">تفاصيل الإحالة ومطلوب الإجراء</label>
+                    <textarea id="referralDetailsInput" oninput="updateShareUrl()" rows="3" placeholder="اكتب ملخص الحالة، الملاحظات، والإجراء المطلوب من الوكيل أو المرشد..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+                </div>
 
                 <div class="space-y-2">
                     <label class="block text-xs font-black text-slate-700">اختر الطلاب المراد مشاركة تقاريرهم (اترك الاختيار فارغاً لمشاركة الفصل كاملاً):</label>
@@ -1025,7 +1068,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 <div class="grid grid-cols-1 gap-2 pt-2">
                     <button onclick="sendReportToWhatsAppManager()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
                         <i class="fa-brands fa-whatsapp text-lg"></i>
-                        إرسال رابط العرض للمدير عبر واتساب
+                        إرسال رابط الإحالة عبر واتساب
                     </button>
                 </div>
             </div>
@@ -1114,6 +1157,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let isMultiStudentReport = false;
         let multiReportStudentIds = [];
         let managerSelectedStudentIds = new Set();
+        let currentReferralId = null;
         let targetStudentId = null;
         let activeGroup = 'الجميع'; 
         let groups = ['أول - أول', 'أول - ثاني', 'ثاني - أول']; 
@@ -1847,6 +1891,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
             multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => x.trim()).filter(Boolean);
+            window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '' };
             const portalMode = urlParams.get('portal');
             const viewCategory = urlParams.get('category');
             const paramDate = urlParams.get('date');
@@ -1992,9 +2037,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function updateShareUrl() {
-            const ids = Array.from(managerSelectedStudentIds || []);
-            const shareUrl = ids.length ? `${getBasePortalUrl()}?students=${encodeURIComponent(ids.join(','))}` : `${getBasePortalUrl()}?mode=view&group=${encodeURIComponent(activeGroup)}`;
-            document.getElementById('shareUrlInput').value = shareUrl;
+            const selectedIds = Array.from(managerSelectedStudentIds || []);
+            const ids = selectedIds.length ? selectedIds : getManagerEligibleStudents().map(st => st.id);
+            const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
+            const title = document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم';
+            const details = document.getElementById('referralDetailsInput')?.value || '';
+            if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+            const params = new URLSearchParams();
+            if (ids.length) params.set('students', ids.join(','));
+            else { params.set('mode', 'view'); params.set('group', activeGroup); }
+            params.set('recipient', recipient); params.set('referralTitle', title);
+            if (details.trim()) params.set('referralDetails', details.trim());
+            params.set('referralId', currentReferralId);
+            document.getElementById('shareUrlInput').value = `${getBasePortalUrl()}?${params.toString()}`;
         }
 
         function getStudentEmail(data, docId) {
@@ -2216,9 +2271,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!host || !portal || !students.length) return;
             const loader = document.getElementById('instantLoader');
             if (loader) loader.style.setProperty('display', 'none', 'important');
-            const validStudents = multiReportStudentIds.map(id => students.find(st => st.id === id)).filter(Boolean);
-            document.getElementById('multiReportSubtitle').textContent =
-                `عدد الطلاب: ${validStudents.length} | عرض كامل للسجلات المتاحة | قراءة فقط`;
+            const validStudents = multiReportStudentIds.length
+                ? multiReportStudentIds.map(id => students.find(st => st.id === id)).filter(Boolean)
+                : students.filter(st => new URLSearchParams(location.search).get('mode') === 'view' && (new URLSearchParams(location.search).get('group') === 'الجميع' || st.group === new URLSearchParams(location.search).get('group')));
+            const ctx = window.referralContext || {};
+            document.getElementById('multiReportSubtitle').textContent = `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`;
+            document.getElementById('referralRecipientBadge').textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
+            document.getElementById('referralPageTitle').textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
+            document.getElementById('referralStudentCount').textContent = validStudents.length;
+            document.getElementById('referralClassNames').textContent = [...new Set(validStudents.map(st => st.group))].join('، ') || '—';
+            document.getElementById('referralDateLabel').textContent = new Date().toLocaleDateString('ar-SA');
+            document.getElementById('referralDetailsText').textContent = ctx.details || 'يرجى الاطلاع على التقارير الفردية وإضافة التوجيه أو الإجراء المناسب لكل طالب.';
+            const namesBox = document.getElementById('referralStudentNames'); namesBox.innerHTML = '';
+            validStudents.forEach((st, i) => { const tag=document.createElement('span'); tag.className='rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 px-3 py-1.5 text-xs font-black'; tag.textContent=`${i+1}. ${st.name} — ${st.group}`; namesBox.appendChild(tag); });
             host.innerHTML = '';
             const previousTarget = targetStudentId;
             validStudents.forEach((student, index) => {
@@ -2230,12 +2295,37 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 card.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
                 card.querySelectorAll('button').forEach(el => el.remove());
                 const title = document.createElement('div');
-                title.className = 'bg-indigo-50 text-indigo-900 rounded-xl px-4 py-2 mb-3 font-black text-sm';
-                title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — ${student.group}`;
+                title.className = 'bg-gradient-to-l from-indigo-100 to-sky-50 text-indigo-950 rounded-xl px-4 py-3 mb-3 font-black text-sm border border-indigo-200';
+                title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — الفصل: ${student.group}`;
                 card.prepend(title);
                 host.appendChild(card);
+                const reply = document.createElement('div'); reply.className='referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4'; reply.dataset.studentId=student.id;
+                reply.innerHTML = `<div class="flex items-center gap-2 text-emerald-900 font-black text-sm mb-2"><i class="fa-solid fa-comment-dots"></i> رد ${escapeHtml(ctx.recipient || 'الوكيل/المرشد')} وملاحظته</div><div id="referralSaved_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div><label class="block text-xs font-bold text-slate-700 mb-1">كتابة الرد أو الإجراء المتخذ</label><textarea id="referralReply_${student.id}" rows="3" class="w-full rounded-xl border border-emerald-300 bg-white p-3 text-sm" placeholder="اكتب التوجيه، الإجراء، أو الملاحظة الخاصة بهذا الطالب..."></textarea><div class="flex flex-wrap justify-between items-center gap-2 mt-2"><input id="referralResponder_${student.id}" class="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs" placeholder="اسم الوكيل / المرشد (اختياري)"><button onclick="saveReferralReply('${student.id}')" class="no-print bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال الرد وحفظه</button></div>`;
+                host.appendChild(reply); loadReferralReplies(student.id, `referralSaved_${student.id}`);
             });
             targetStudentId = previousTarget;
+        }
+
+        async function loadReferralReplies(studentId, targetElementId) {
+            const box = document.getElementById(targetElementId); if (!box) return;
+            try {
+                const snap = await db.collection('student_referral_replies').where('studentId','==',studentId).get();
+                const docs = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+                if (!box.isConnected) return;
+                box.innerHTML = docs.length ? '' : '<p class="text-xs text-slate-500">لا توجد ردود مسجلة لهذا الطالب حتى الآن.</p>';
+                docs.forEach(item => { const el=document.createElement('div'); el.className='bg-white border border-emerald-100 rounded-xl p-3'; const date=item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ar-SA') : 'وقت الحفظ'; el.innerHTML=`<div class="flex flex-wrap justify-between gap-2 text-xs font-black text-emerald-800"><span>${escapeHtml(item.responder || 'الوكيل/المرشد')}</span><span>${escapeHtml(date)}</span></div><p class="text-sm text-slate-700 whitespace-pre-wrap mt-2 leading-6">${escapeHtml(item.reply || '')}</p>`; box.appendChild(el); });
+            } catch(e) { console.error('Load referral replies:',e); if(box.isConnected) box.innerHTML='<p class="text-xs text-rose-600">تعذر تحميل الردود. تحقق من صلاحيات قاعدة البيانات.</p>'; }
+        }
+
+        async function saveReferralReply(studentId) {
+            const textarea=document.getElementById(`referralReply_${studentId}`); const nameInput=document.getElementById(`referralResponder_${studentId}`);
+            const reply=(textarea?.value || '').trim(); if(!reply){ showToast('اكتب الرد قبل الحفظ','warning'); return; }
+            try {
+                await db.collection('student_referral_replies').add({ studentId, studentName: students.find(s=>s.id===studentId)?.name || '', studentGroup: students.find(s=>s.id===studentId)?.group || '', referralId: window.referralContext?.id || '', recipient: window.referralContext?.recipient || 'وكيل المدرسة', responder: (nameInput?.value || '').trim() || (window.referralContext?.recipient || 'الوكيل/المرشد'), reply, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+                textarea.value=''; showToast('تم إرسال الرد وحفظه في سجل الطالب بنجاح','success');
+                const target = `referralSaved_${studentId}`; await loadReferralReplies(studentId,target);
+                if (isStudentPortal && targetStudentId===studentId) loadReferralReplies(studentId, `studentPortalReferralReplies`);
+            } catch(e) { console.error('Save referral reply:',e); showToast('تعذر حفظ الرد. تحقق من اتصال وصلاحيات قاعدة البيانات','warning'); }
         }
 
         function renderStudentPortalView() {
@@ -2339,6 +2429,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const rateBadge = document.getElementById('portalRateBadge');
             rateBadge.textContent = `${rate}%`;
             rateBadge.className = rate >= 75 ? "text-lg font-black text-emerald-600" : "text-lg font-black text-rose-600";
+            if (isMultiStudentReport) { document.getElementById('studentPortalReferralSection')?.remove(); return; }
+            let replySection = document.getElementById('studentPortalReferralSection');
+            if (!replySection) { replySection=document.createElement('section'); replySection.id='studentPortalReferralSection'; replySection.className='bg-emerald-50 border border-emerald-200 rounded-2xl p-4'; document.getElementById('studentPortalContainer').appendChild(replySection); }
+            replySection.innerHTML='<h3 class="font-black text-emerald-900 mb-2"><i class="fa-solid fa-comment-dots ml-1"></i> ردود وملاحظات الوكيل / المرشد الطلابي</h3><div id="studentPortalReferralReplies" class="space-y-2 text-sm">جارٍ تحميل الردود...</div>';
+            loadReferralReplies(student.id, 'studentPortalReferralReplies');
         }
 
         function openPortalCategoryModal(categoryType) {
@@ -4061,6 +4156,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function shareReportWithManager() {
             managerSelectedStudentIds = new Set();
+            currentReferralId = null;
             const search = document.getElementById('managerStudentSearch');
             if (search) search.value = '';
             renderManagerStudentChoices();
@@ -4131,8 +4227,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function sendReportToWhatsAppManager() {
             const shareUrl = document.getElementById('shareUrlInput').value;
             const selectedCount = managerSelectedStudentIds.size;
-            const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${selectedCount})` : `لوحة المتابعة الكاملة للفصل (${activeGroup})`;
-            const rawMessage = `سعادة وكيل المدرسة المحترم،\n\nيمكنكم الاطلاع على ${scopeText} عبر الرابط التالي:\n${shareUrl}\n\nالرابط مخصص للعرض والقراءة فقط.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
+            const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${selectedCount})` : `تقارير طلاب الفصل (${activeGroup})`;
+            const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
+            const rawMessage = `سعادة ${recipient} المحترم،\n\nنحيل لكم ${scopeText} للاطلاع والمتابعة.\nعنوان الإحالة: ${document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم'}\nالتفاصيل: ${document.getElementById('referralDetailsInput')?.value || 'يرجى الاطلاع على التقارير وإضافة التوجيه المناسب.'}\n\nرابط التقارير والرد: \n${shareUrl}\n\nيمكنكم كتابة رد مستقل لكل طالب من داخل التقرير، وسيحفظ في سجله.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(rawMessage)}`, '_blank');
         }
 
