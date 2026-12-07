@@ -85,6 +85,17 @@
         #floatingClockBadge {
             touch-action: none;
             user-select: none;
+            max-width: min( calc(100vw - 20px), 360px );
+            max-height: calc(100vh - 20px);
+            overflow: auto;
+        }
+        /* دعم أجهزة iPad واللوحيات عند تغيير الاتجاه إلى الوضع الأفقي */
+        @supports (height: 100dvh) {
+            #floatingClockBadge { max-height: calc(100dvh - 20px); }
+        }
+        @media (orientation: landscape) and (max-height: 600px) {
+            #floatingClockBadge { transform-origin: bottom right; }
+            #showFloatingClockBtn { max-width: calc(100vw - 20px); }
         }
     </style>
 
@@ -600,6 +611,9 @@
                 <button type="button" onclick="toggleLessonTimerSettings()" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-200 flex items-center justify-center text-[10px] transition shrink-0" title="ضبط الدقائق والصوت">
                     <i class="fa-solid fa-sliders"></i>
                 </button>
+                <button type="button" onclick="hideFloatingClockBadge(event)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-rose-600 text-white/80 hover:text-white flex items-center justify-center text-xs transition shrink-0" title="إخفاء الساعة والمؤقت" aria-label="إخفاء الساعة والمؤقت">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
         </div>
 
@@ -633,6 +647,9 @@
             </div>
         </div>
     </div>
+    <button id="showFloatingClockBtn" type="button" onclick="showFloatingClockBadge()" class="hidden fixed bottom-5 right-5 z-[65] bg-indigo-950 text-amber-300 border border-amber-300/50 rounded-xl px-3 py-2 shadow-xl text-xs font-black hover:bg-indigo-800 transition" title="إظهار الساعة والمؤقت">
+        <i class="fa-regular fa-clock ml-1"></i> إظهار الساعة
+    </button>
 
     <footer class="bg-slate-900 text-slate-400 py-4 text-center text-xs border-t border-slate-800 mt-auto">
         <p>منصة المتابعة اليومية والسلوكية © 2026 | إعداد المعلم: <strong class="text-amber-300">أ/ عبدالعزيز الفيفي</strong> - ثانوية الأمير عبدالمجيد | جميع الحقوق محفوظة</p>
@@ -1622,26 +1639,43 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (floatingTimeEl) floatingTimeEl.textContent = `${hoursStr}:${minutes}:${seconds} ${ampm}`;
         }
 
+        function getFloatingClockViewport() {
+            const vv = window.visualViewport;
+            return {
+                left: vv ? vv.offsetLeft : 0,
+                top: vv ? vv.offsetTop : 0,
+                width: vv ? vv.width : window.innerWidth,
+                height: vv ? vv.height : window.innerHeight
+            };
+        }
+
         function clampFloatingBadgeToViewport() {
             const badge = document.getElementById('floatingClockBadge');
-            if (!badge || !floatingBadgeHasCustomPos) return;
+            if (!badge || badge.classList.contains('hidden')) return;
             const margin = 10;
+            const viewport = getFloatingClockViewport();
             const rect = badge.getBoundingClientRect();
             const width = rect.width || badge.offsetWidth || 120;
             const height = rect.height || badge.offsetHeight || 56;
+            const minLeft = viewport.left + margin;
+            const minTop = viewport.top + margin;
+            const maxLeft = Math.max(minLeft, viewport.left + viewport.width - width - margin);
+            const maxTop = Math.max(minTop, viewport.top + viewport.height - height - margin);
 
-            let left = parseFloat(badge.style.left);
-            let top = parseFloat(badge.style.top);
-            if (Number.isNaN(left) || Number.isNaN(top)) return;
-
-            const maxLeft = Math.max(margin, window.innerWidth - width - margin);
-            const maxTop = Math.max(margin, window.innerHeight - height - margin);
-
-            left = Math.min(Math.max(margin, left), maxLeft);
-            top = Math.min(Math.max(margin, top), maxTop);
-
-            badge.style.left = `${left}px`;
-            badge.style.top = `${top}px`;
+            if (floatingBadgeHasCustomPos) {
+                let left = parseFloat(badge.style.left);
+                let top = parseFloat(badge.style.top);
+                if (!Number.isNaN(left) && !Number.isNaN(top)) {
+                    badge.style.left = `${Math.min(Math.max(minLeft, left), maxLeft)}px`;
+                    badge.style.top = `${Math.min(Math.max(minTop, top), maxTop)}px`;
+                }
+            } else {
+                // إعادة تثبيت البطاقة في الركن السفلي المرئي بعد تدوير الآيباد.
+                badge.style.right = '10px';
+                badge.style.bottom = '10px';
+                badge.style.left = 'auto';
+                badge.style.top = 'auto';
+            }
         }
 
         function initDraggableFloatingClock() {
@@ -1693,13 +1727,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (!floatingBadgeDragged) return;
 
                 const margin = 10;
+                const viewport = getFloatingClockViewport();
                 const width = badge.offsetWidth || 120;
                 const height = badge.offsetHeight || 56;
-                const maxLeft = Math.max(margin, window.innerWidth - width - margin);
-                const maxTop = Math.max(margin, window.innerHeight - height - margin);
+                const minLeft = viewport.left + margin;
+                const minTop = viewport.top + margin;
+                const maxLeft = Math.max(minLeft, viewport.left + viewport.width - width - margin);
+                const maxTop = Math.max(minTop, viewport.top + viewport.height - height - margin);
 
-                const nextLeft = Math.min(Math.max(margin, origLeft + dx), maxLeft);
-                const nextTop = Math.min(Math.max(margin, origTop + dy), maxTop);
+                const nextLeft = Math.min(Math.max(minLeft, origLeft + dx), maxLeft);
+                const nextTop = Math.min(Math.max(minTop, origTop + dy), maxTop);
 
                 badge.style.left = `${nextLeft}px`;
                 badge.style.top = `${nextTop}px`;
@@ -1723,14 +1760,37 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             badge.addEventListener('pointerup', finishDrag);
             badge.addEventListener('pointercancel', finishDrag);
-            window.addEventListener('resize', clampFloatingBadgeToViewport, { passive: true });
+            window.addEventListener('resize', () => requestAnimationFrame(clampFloatingBadgeToViewport), { passive: true });
+            window.addEventListener('orientationchange', () => setTimeout(clampFloatingBadgeToViewport, 250), { passive: true });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', () => requestAnimationFrame(clampFloatingBadgeToViewport), { passive: true });
+                window.visualViewport.addEventListener('scroll', () => requestAnimationFrame(clampFloatingBadgeToViewport), { passive: true });
+            }
         }
 
         function updateFloatingClockVisibility() {
             const badge = document.getElementById('floatingClockBadge');
+            const restoreBtn = document.getElementById('showFloatingClockBtn');
             if (!badge) return;
-            badge.classList.remove('hidden');
-            clampFloatingBadgeToViewport();
+            let isHidden = false;
+            try { isHidden = localStorage.getItem('floatingClockBadgeHidden') === '1'; } catch (e) {}
+            badge.classList.toggle('hidden', isHidden);
+            if (restoreBtn) restoreBtn.classList.toggle('hidden', !isHidden);
+            if (!isHidden) clampFloatingBadgeToViewport();
+        }
+
+        function hideFloatingClockBadge(event) {
+            if (event) { event.preventDefault(); event.stopPropagation(); }
+            const badge = document.getElementById('floatingClockBadge');
+            const restoreBtn = document.getElementById('showFloatingClockBtn');
+            if (badge) badge.classList.add('hidden');
+            if (restoreBtn) restoreBtn.classList.remove('hidden');
+            try { localStorage.setItem('floatingClockBadgeHidden', '1'); } catch (e) {}
+        }
+
+        function showFloatingClockBadge() {
+            try { localStorage.removeItem('floatingClockBadgeHidden'); } catch (e) {}
+            updateFloatingClockVisibility();
         }
 
         function handleFloatingClockClick() {
