@@ -1169,6 +1169,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 </div>
 
                 <div class="grid grid-cols-1 gap-2 pt-2">
+                    <button id="saveReferralChangesBtn" type="button" onclick="saveReferralChangesOnly()" class="hidden w-full bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        حفظ التعديلات على الرابط نفسه
+                    </button>
                     <button onclick="sendReportToWhatsAppManager()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow">
                         <i class="fa-brands fa-whatsapp text-lg"></i>
                         إرسال رابط الإحالة عبر واتساب
@@ -4727,7 +4731,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             renderManagerStudentChoices();
             updateShareUrl();
             const copyButton = document.querySelector('#shareModal button[onclick="copyShareUrl()"]');
-            if (copyButton) copyButton.innerHTML = '<i class="fa-solid fa-copy"></i> حفظ الإحالة ونسخ الرابط';
+            if (copyButton) copyButton.innerHTML = '<i class="fa-regular fa-copy"></i> نسخ';
+            const saveOnlyButton = document.getElementById('saveReferralChangesBtn');
+            if (saveOnlyButton) saveOnlyButton.classList.add('hidden');
             document.getElementById('shareModal').classList.remove('hidden');
             updateFloatingClockVisibility();
         }
@@ -4819,7 +4825,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             renderManagerStudentChoices();
             updateShareUrl();
             const notice = document.getElementById('managerAddedNotice');
-            if (notice) notice.textContent = 'تم حذف الطالب من قائمة الإحالة. اضغط حفظ التعديلات/نسخ الرابط أو إرسال واتساب لتحديث الرابط المرسل.';
+            if (notice) notice.textContent = 'تم حذف الطالب من قائمة الإحالة. اضغط «حفظ التعديلات على الرابط نفسه» ليختفي من الرابط الذي وصل للوكيل أو المرشد.';
         }
 
         async function persistCurrentReferral() {
@@ -4973,10 +4979,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 closeSentReferralsModal();
                 document.getElementById('shareModal').classList.remove('hidden');
                 const notice = document.getElementById('managerAddedNotice');
-                if (notice) notice.textContent = 'أنت تعدل تقريرًا مرسلًا سابقًا. احذف أي طالب من القائمة ثم اضغط «حفظ التعديلات» لتحديث الرابط نفسه لدى الوكيل أو المرشد.';
+                if (notice) notice.textContent = 'أنت تعدل تقريرًا مرسلًا سابقًا. احذف أو أضف الطلاب ثم اضغط «حفظ التعديلات على الرابط نفسه». لا حاجة لنسخ الرابط أو إرساله مرة أخرى.';
                 const copyButton = document.querySelector('#shareModal button[onclick="copyShareUrl()"]');
-                if (copyButton) copyButton.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات ونسخ الرابط';
-                showToast('تم فتح التقرير السابق للتعديل. احفظ التعديلات لتحديث الرابط نفسه.', 'success');
+                if (copyButton) copyButton.innerHTML = '<i class="fa-regular fa-copy"></i> نسخ الرابط فقط';
+                const saveOnlyButton = document.getElementById('saveReferralChangesBtn');
+                if (saveOnlyButton) saveOnlyButton.classList.remove('hidden');
+                showToast('تم فتح التقرير السابق. بعد التعديل اضغط حفظ التعديلات فقط؛ لا تحتاج إلى نسخ الرابط.', 'success');
             } catch (e) {
                 console.error('Edit sent referral:', e);
                 showToast('تعذر فتح التقرير للتعديل. تحقق من صلاحيات Firebase.', 'warning');
@@ -4986,6 +4994,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function closeShareModal() {
             document.getElementById('shareModal').classList.add('hidden');
             updateFloatingClockVisibility();
+        }
+
+        async function saveReferralChangesOnly() {
+            const button = document.getElementById('saveReferralChangesBtn');
+            if (!currentReferralId) {
+                showToast('لم يتم تحديد تقرير سابق لتعديله.', 'warning');
+                return;
+            }
+            if (button) {
+                button.disabled = true;
+                button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ حفظ التعديلات...';
+            }
+            try {
+                await persistCurrentReferral();
+                if (button) button.innerHTML = '<i class="fa-solid fa-check"></i> تم الحفظ — الرابط نفسه محدث';
+                showToast('تم حفظ التعديلات. سيظهر التغيير عند تحديث الوكيل أو المرشد للرابط نفسه، ولا تحتاج إلى نسخه أو إرساله مجددًا.', 'success');
+                await loadSentReferrals();
+            } catch (e) {
+                console.error('Save referral changes failed:', e);
+                showToast('تعذر حفظ التعديلات في قاعدة البيانات. لم يتغير محتوى الرابط المرسل.', 'warning');
+                if (button) button.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات على الرابط نفسه';
+            } finally {
+                if (button) button.disabled = false;
+            }
         }
 
         async function copyShareUrl() {
