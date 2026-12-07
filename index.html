@@ -2506,31 +2506,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const card = document.createElement('section');
                 card.className = 'bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-5';
                 card.innerHTML = portal.innerHTML;
-                // Preserve report detail cards in the multi-student referral view.
-                // Each click must open the shared detail modal for THIS student's records.
-                card.querySelectorAll('[onclick]').forEach(el => {
-                    const handler = el.getAttribute('onclick') || '';
-                    const categoryMatch = handler.match(/openPortalCategoryModal\s*\(\s*['"]([^'"]+)['"]\s*\)/);
-                    el.removeAttribute('onclick');
-                    if (categoryMatch) {
-                        const category = categoryMatch[1];
-                        el.style.cursor = 'pointer';
-                        el.setAttribute('role', 'button');
-                        el.setAttribute('tabindex', '0');
-                        el.addEventListener('click', () => {
-                            targetStudentId = student.id;
-                            openPortalCategoryModal(category);
-                        });
-                        el.addEventListener('keydown', ev => {
-                            if (ev.key === 'Enter' || ev.key === ' ') {
-                                ev.preventDefault();
-                                targetStudentId = student.id;
-                                openPortalCategoryModal(category);
-                            }
-                        });
+                card.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
+                // Preserve all report controls and icons in the read-only copy.
+                // Remove only actions from cloned controls; category-card click handlers are rebound above.
+                card.querySelectorAll('button, input, select, textarea').forEach(el => {
+                    if (el.tagName === 'BUTTON') {
+                        el.removeAttribute('onclick');
+                        el.disabled = true;
+                        el.classList.add('opacity-90');
+                        el.setAttribute('aria-disabled', 'true');
+                    } else {
+                        el.setAttribute('readonly', 'readonly');
                     }
                 });
-                card.querySelectorAll('button').forEach(el => el.remove());
                 const title = document.createElement('div');
                 title.className = 'bg-gradient-to-l from-indigo-100 to-sky-50 text-indigo-950 rounded-xl px-4 py-3 mb-3 font-black text-sm border border-indigo-200';
                 title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — الفصل: ${student.group}`;
@@ -2568,7 +2556,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             } catch(e) { console.error('Save referral reply:',e); showToast('تعذر حفظ الرد. تحقق من اتصال وصلاحيات قاعدة البيانات','warning'); }
         }
 
-
         function renderStudentPortalView() {
             const student = students.find(s => s.id === targetStudentId);
             if (!student) {
@@ -2589,6 +2576,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             behaviorsContainer.innerHTML = '';
 
             let hasBehaviors = false;
+            const sortedDates = Object.keys(allAttendanceRecords).sort().reverse();
             const sortedBehaviorDates = Object.keys(allBehaviorsRecords).sort().reverse();
 
             sortedDates.forEach(date => {
