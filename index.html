@@ -2514,8 +2514,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const progressBar = document.createElement('div');
             progressBar.id = 'referralProgressSummary';
             progressBar.className = 'mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2';
-            progressBar.innerHTML = `<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 font-black text-indigo-900 text-sm">الوكيل: <span id="agentPendingCount">جارٍ التحميل...</span></div><div class="rounded-xl bg-teal-50 border border-teal-200 p-3 font-black text-teal-900 text-sm">المرشد: <span id="counselorPendingCount">جارٍ التحميل...</span></div>`;
+            progressBar.innerHTML = `<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 font-black text-indigo-900 text-sm"><span id="agentPendingCount">جارٍ التحميل...</span></div><div class="rounded-xl bg-teal-50 border border-teal-200 p-3 font-black text-teal-900 text-sm"><span id="counselorPendingCount">اختر الجهة لعرض طلابها</span></div>`;
             host.appendChild(progressBar);
+            const roleChooser = document.createElement('div');
+            roleChooser.className = 'mb-4 grid grid-cols-2 gap-3';
+            roleChooser.innerHTML = `<button type="button" id="chooseAgentRole" onclick="switchReferralRole('agent')" class="rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 p-3 font-black">وكيل المدرسة</button><button type="button" id="chooseCounselorRole" onclick="switchReferralRole('counselor')" class="rounded-xl border-2 border-slate-200 bg-white text-slate-700 p-3 font-black">المرشد الطلابي</button>`;
+            host.appendChild(roleChooser);
+            const studentsList = document.createElement('div');
+            studentsList.id = 'referralStudentsList';
+            studentsList.className = 'space-y-3';
+            host.appendChild(studentsList);
+            window.activeReferralRole = (window.referralContext?.recipient || '').includes('مرشد') ? 'counselor' : 'agent';
             // Build all report cards off-DOM first. Each copied portal contains the
             // same element IDs, so appending a card inside the loop would make
             // getElementById() target the previous card instead of the source portal.
@@ -2575,7 +2584,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 title.className = 'bg-gradient-to-l from-indigo-100 to-sky-50 text-indigo-950 rounded-xl px-4 py-3 mb-3 font-black text-sm border border-indigo-200';
                 title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — الفصل: ${student.group}`;
                 card.prepend(title);
-                reportCardsFragment.appendChild(card);
+                const studentItem = document.createElement('section');
+                studentItem.className = 'rounded-2xl border border-slate-200 bg-white overflow-hidden';
+                const studentDetailsId = `referralStudentDetails_${student.id}`;
+                studentItem.innerHTML = `<button type="button" onclick="toggleReferralPanel('${studentDetailsId}')" class="w-full min-h-14 flex items-center justify-between gap-3 p-4 text-right bg-slate-50 hover:bg-indigo-50"><span class="font-black text-slate-900">${escapeHtml(student.name)} <span class="text-xs text-slate-500 font-bold">— ${escapeHtml(student.group || '')}</span></span><span class="text-xs font-black text-indigo-700">عرض الطالب والتفاصيل <i class="fa-solid fa-chevron-down mr-1"></i></span></button><div id="${studentDetailsId}" class="hidden p-3 sm:p-4 space-y-3"></div>`;
+                const studentDetails = studentItem.querySelector(`#${studentDetailsId}`);
+                studentDetails.appendChild(card);
                 const reply = document.createElement('div');
                 reply.className = 'referral-reply-area mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-4';
                 reply.dataset.studentId = student.id;
@@ -2584,7 +2598,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const makeReplyPanel = (role, label, names, color) => {
                     const assignedName = role === 'agent' ? (window.referralContext?.agentName || 'ماجد الخزيم') : (window.referralContext?.counselorName || 'عبدالعزيز العتيبي');
                     const panelId = `referralPanel_${role}_${student.id}`;
-                    return `<div class="rounded-xl border border-${color}-200 bg-white overflow-hidden">
+                    return `<div data-referral-role="${role}" class="referral-role-panel rounded-xl border border-${color}-200 bg-white overflow-hidden">
                         <button type="button" onclick="toggleReferralPanel('${panelId}')" class="w-full flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4 text-right">
                             <span class="font-black text-${color}-900 text-sm"><i class="fa-solid fa-user-circle ml-1"></i>${escapeHtml(assignedName)} — ${label}</span>
                             <span class="flex items-center gap-2"><span id="referralStatus_${role}_${student.id}" class="referral-status text-xs font-black rounded-full px-3 py-1 bg-amber-100 text-amber-800" data-role="${role}" data-state="pending">بانتظار الرد</span><i class="fa-solid fa-chevron-down text-${color}-700"></i></span>
@@ -2603,15 +2617,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     </div>`;
                 };
                 reply.innerHTML = `<div class="font-black text-slate-900 text-sm">اضغط على اسم الوكيل أو المرشد لفتح تفاصيل المتابعة</div>${makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo')}${makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
-                reportCardsFragment.appendChild(reply);
+                reply.querySelectorAll('.referral-role-panel').forEach(panel => {
+                    if (panel.dataset.referralRole !== window.activeReferralRole) panel.classList.add('hidden');
+                });
+                studentDetails.appendChild(reply);
+                reportCardsFragment.appendChild(studentItem);
                 pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_agent_${student.id}` });
                 pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_counselor_${student.id}` });
             });
-            host.appendChild(reportCardsFragment);
+            studentsList.appendChild(reportCardsFragment);
+            switchReferralRole(window.activeReferralRole);
             pendingReferralReplyLoads.forEach(({ studentId, elementId }) => {
                 loadReferralReplies(studentId, elementId);
             });
             targetStudentId = previousTarget;
+        }
+
+        function switchReferralRole(role) {
+            window.activeReferralRole = role === 'counselor' ? 'counselor' : 'agent';
+            const agentBtn = document.getElementById('chooseAgentRole');
+            const counselorBtn = document.getElementById('chooseCounselorRole');
+            if (agentBtn) agentBtn.className = `rounded-xl border-2 p-3 font-black ${role === 'agent' ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-white text-slate-700'}`;
+            if (counselorBtn) counselorBtn.className = `rounded-xl border-2 p-3 font-black ${role === 'counselor' ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 bg-white text-slate-700'}`;
+            document.querySelectorAll('.referral-role-panel').forEach(panel => panel.classList.toggle('hidden', panel.dataset.referralRole !== role));
+            updateReferralProgress();
         }
 
         function toggleReferralPanel(panelId) {
@@ -2620,13 +2649,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function updateReferralProgress() {
-            ['agent','counselor'].forEach(role => {
-                const statuses = [...document.querySelectorAll(`.referral-status[data-role="${role}"]`)];
-                const pending = statuses.filter(el => el.dataset.state !== 'done').length;
-                const done = statuses.length - pending;
-                const target = document.getElementById(role === 'agent' ? 'agentPendingCount' : 'counselorPendingCount');
-                if (target) target.textContent = `أنجز ${done} | متبقي ${pending}`;
-            });
+            const role = window.activeReferralRole || 'agent';
+            const statuses = [...document.querySelectorAll(`.referral-status[data-role="${role}"]`)];
+            const pending = statuses.filter(el => el.dataset.state !== 'done').length;
+            const done = statuses.length - pending;
+            const target = document.getElementById(role === 'agent' ? 'agentPendingCount' : 'counselorPendingCount');
+            if (target) target.textContent = `أنجز ${done} | متبقي ${pending}`;
+            const other = document.getElementById(role === 'agent' ? 'counselorPendingCount' : 'agentPendingCount');
+            if (other) other.textContent = 'اختر الجهة لعرض طلابها';
         }
 
         async function loadReferralReplies(studentId, targetElementId) {
