@@ -1040,9 +1040,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         <input id="referralTitleInput" oninput="updateShareUrl()" value="إحالة للمتابعة واتخاذ ما يلزم" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
                     </div>
                 </div>
+                <div class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3 space-y-3">
+                    <div class="font-black text-indigo-950 text-sm flex items-center gap-2"><i class="fa-solid fa-list-check text-indigo-600"></i> اختيار عبارة إحالة جاهزة</div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">نوع الملاحظة</label>
+                        <select id="referralCategorySelect" onchange="populateReferralPhrases()" class="w-full border border-indigo-200 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+                            <option value="">— اختر نوع الملاحظة —</option>
+                            <option value="كثرة الغياب">كثرة الغياب</option>
+                            <option value="السلوكيات غير المناسبة">السلوكيات غير المناسبة</option>
+                            <option value="التأخر في تقديم الواجبات والبحوث">التأخر في تقديم الواجبات والبحوث</option>
+                            <option value="عدم التواجد داخل الفصل أو مغادرته دون إذن">عدم التواجد داخل الفصل أو مغادرته دون إذن</option>
+                            <option value="التأخر في دخول الفصل">التأخر في دخول الفصل</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">العبارة الرسمية</label>
+                        <select id="referralPhraseSelect" onchange="applyReferralPhrase()" disabled class="w-full border border-indigo-200 rounded-xl px-3 py-2 text-sm bg-white disabled:bg-slate-100">
+                            <option value="">— اختر نوع الملاحظة أولاً —</option>
+                        </select>
+                    </div>
+                    <p class="text-[11px] text-indigo-700">عند اختيار العبارة ستضاف تلقائيًا إلى تفاصيل الإحالة، ويمكنك تعديلها أو إضافة تفاصيل أخرى.</p>
+                </div>
                 <div>
                     <label class="block text-xs font-black text-slate-700 mb-1">تفاصيل الإحالة ومطلوب الإجراء</label>
-                    <textarea id="referralDetailsInput" oninput="updateShareUrl()" rows="3" placeholder="اكتب ملخص الحالة، الملاحظات، والإجراء المطلوب من الوكيل أو المرشد..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+                    <textarea id="referralDetailsInput" oninput="updateShareUrl()" rows="4" placeholder="اختر عبارة جاهزة أعلاه أو اكتب تفاصيل الحالة والإجراء المطلوب..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
                 </div>
 
                 <div class="space-y-2">
@@ -1891,7 +1912,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
             multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => x.trim()).filter(Boolean);
-            window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '' };
+            window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '', category: urlParams.get('referralCategory') || '' };
             const portalMode = urlParams.get('portal');
             const viewCategory = urlParams.get('category');
             const paramDate = urlParams.get('date');
@@ -2047,6 +2068,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (ids.length) params.set('students', ids.join(','));
             else { params.set('mode', 'view'); params.set('group', activeGroup); }
             params.set('recipient', recipient); params.set('referralTitle', title);
+            const category = document.getElementById('referralCategorySelect')?.value || '';
+            if (category) params.set('referralCategory', category);
             if (details.trim()) params.set('referralDetails', details.trim());
             params.set('referralId', currentReferralId);
             document.getElementById('shareUrlInput').value = `${getBasePortalUrl()}?${params.toString()}`;
@@ -2281,7 +2304,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.getElementById('referralStudentCount').textContent = validStudents.length;
             document.getElementById('referralClassNames').textContent = [...new Set(validStudents.map(st => st.group))].join('، ') || '—';
             document.getElementById('referralDateLabel').textContent = new Date().toLocaleDateString('ar-SA');
-            document.getElementById('referralDetailsText').textContent = ctx.details || 'يرجى الاطلاع على التقارير الفردية وإضافة التوجيه أو الإجراء المناسب لكل طالب.';
+            document.getElementById('referralDetailsText').textContent = (ctx.category ? `نوع الملاحظة: ${ctx.category}\n\n` : '') + (ctx.details || 'يرجى الاطلاع على التقارير الفردية وإضافة التوجيه أو الإجراء المناسب لكل طالب.');
             const namesBox = document.getElementById('referralStudentNames'); namesBox.innerHTML = '';
             validStudents.forEach((st, i) => { const tag=document.createElement('span'); tag.className='rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 px-3 py-1.5 text-xs font-black'; tag.textContent=`${i+1}. ${st.name} — ${st.group}`; namesBox.appendChild(tag); });
             host.innerHTML = '';
@@ -4152,6 +4175,62 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+        }
+
+        const referralPhraseLibrary = {
+            'كثرة الغياب': [
+                'لوحظ تكرار غياب الطالب عن المدرسة، مما أثر على انتظامه الدراسي ومتابعته للتحصيل العلمي.',
+                'يعاني الطالب من عدم الانتظام في الحضور، ونأمل متابعة أسباب الغياب والعمل على معالجتها.',
+                'تكرر غياب الطالب دون انتظام واضح، مما يستدعي المتابعة والتوجيه لتعزيز الالتزام بالحضور.',
+                'نأمل دراسة أسباب غياب الطالب المتكرر، واتخاذ ما يلزم لضمان انتظامه الدراسي.'
+            ],
+            'السلوكيات غير المناسبة': [
+                'لوحظ صدور بعض السلوكيات غير المناسبة من الطالب، ونأمل توجيهه وتعزيز السلوك الإيجابي لديه.',
+                'يحتاج الطالب إلى مزيد من التوجيه في الالتزام بالأنظمة والتعليمات المدرسية.',
+                'تكررت بعض التصرفات التي تؤثر على البيئة الصفية، ونأمل اتخاذ الإجراء التربوي المناسب.',
+                'نأمل تقديم التوجيه والإرشاد للطالب لتعزيز احترام الآخرين والالتزام بالآداب المدرسية.'
+            ],
+            'التأخر في تقديم الواجبات والبحوث': [
+                'لوحظ تأخر الطالب المتكرر في تسليم الواجبات والبحوث في المواعيد المحددة.',
+                'يظهر الطالب ضعفًا في الالتزام بإنجاز المتطلبات الدراسية وتسليمها في وقتها.',
+                'نأمل متابعة الطالب وحثه على تحمل مسؤولياته الدراسية والالتزام بمواعيد التسليم.',
+                'لم يلتزم الطالب بتقديم بعض الواجبات والبحوث المطلوبة، مما يستدعي المتابعة والتوجيه.'
+            ],
+            'عدم التواجد داخل الفصل أو مغادرته دون إذن': [
+                'لوحظ عدم تواجد الطالب داخل الفصل أثناء الحصة الدراسية دون إذن مسبق.',
+                'تكرر خروج الطالب من الفصل أو مغادرته دون الحصول على إذن من المعلم.',
+                'يحتاج الطالب إلى متابعة بشأن الالتزام بالبقاء داخل الفصل والاستفادة من وقت الحصة.',
+                'نأمل متابعة تكرار عدم تواجد الطالب في الفصل أثناء وقت الدرس، واتخاذ الإجراء التربوي المناسب.'
+            ],
+            'التأخر في دخول الفصل': [
+                'لوحظ تكرر تأخر الطالب عن دخول الفصل مع بداية الحصة الدراسية.',
+                'لا يلتزم الطالب بالوقت المحدد لدخول الفصل، مما يؤدي إلى فقدان جزء من زمن التعلم.',
+                'نأمل توجيه الطالب إلى أهمية الالتزام بمواعيد الحصص والحرص على الحضور في الوقت المحدد.',
+                'تكرر دخول الطالب المتأخر إلى الفصل بعد بدء الحصة، ونأمل معالجة أسباب التأخر وتعزيز الانضباط.'
+            ]
+        };
+
+        function populateReferralPhrases() {
+            const category = document.getElementById('referralCategorySelect')?.value || '';
+            const phraseSelect = document.getElementById('referralPhraseSelect');
+            if (!phraseSelect) return;
+            phraseSelect.innerHTML = '<option value="">— اختر العبارة المناسبة —</option>';
+            (referralPhraseLibrary[category] || []).forEach((phrase, index) => {
+                const option = document.createElement('option');
+                option.value = phrase;
+                option.textContent = `العبارة ${index + 1} — ${phrase}`;
+                phraseSelect.appendChild(option);
+            });
+            phraseSelect.disabled = !category;
+            updateShareUrl();
+        }
+
+        function applyReferralPhrase() {
+            const phrase = document.getElementById('referralPhraseSelect')?.value || '';
+            const details = document.getElementById('referralDetailsInput');
+            if (!phrase || !details) return;
+            details.value = phrase;
+            updateShareUrl();
         }
 
         function shareReportWithManager() {
