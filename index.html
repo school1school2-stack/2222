@@ -2690,11 +2690,64 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 docs.forEach(item => {
                     const el=document.createElement('div'); el.className='bg-slate-50 border border-slate-200 rounded-xl p-3';
                     const date=item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ar-SA') : 'وقت الحفظ';
-                    el.innerHTML=`<div class="flex flex-wrap justify-between gap-2 text-xs font-black text-indigo-800"><span>${escapeHtml(item.responder || 'غير محدد')}</span><span>${escapeHtml(date)}</span></div><div class="mt-2 space-y-2 text-sm text-slate-700 leading-6">${item.study ? `<p><b>دراسة الحالة:</b><br>${escapeHtml(item.study)}</p>` : ''}${item.action ? `<p><b>الإجراء المتخذ:</b><br>${escapeHtml(item.action)}</p>` : ''}${item.followup ? `<p><b>التوصيات والمتابعة:</b><br>${escapeHtml(item.followup)}</p>` : ''}${item.reply ? `<p>${escapeHtml(item.reply)}</p>` : ''}</div>`;
+                    el.innerHTML=`<div class="flex flex-wrap justify-between gap-2 text-xs font-black text-indigo-800"><span>${escapeHtml(item.responder || 'غير محدد')}</span><span>${escapeHtml(date)}</span></div><div class="mt-2 space-y-2 text-sm text-slate-700 leading-6">${item.study ? `<p><b>دراسة الحالة:</b><br>${escapeHtml(item.study)}</p>` : ''}${item.action ? `<p><b>الإجراء المتخذ:</b><br>${escapeHtml(item.action)}</p>` : ''}${item.followup ? `<p><b>التوصيات والمتابعة:</b><br>${escapeHtml(item.followup)}</p>` : ''}${item.reply ? `<p>${escapeHtml(item.reply)}</p>` : ''}</div>${(!isReadOnly && !isStudentPortal) ? `<div class="mt-3 pt-2 border-t border-slate-200 flex justify-end"><button onclick="deleteReferralReply('${item.id}','${studentId}','${targetElementId}')" class="text-xs font-black text-rose-700 hover:text-rose-900"><i class="fa-regular fa-trash-can ml-1"></i> حذف هذا الرد من سجل الطالب</button></div>` : ''}`;
                     box.appendChild(el);
                 });
             } catch(e) { console.error('Load referral replies:',e); if(box.isConnected) box.innerHTML='<p class="text-xs text-rose-600">تعذر تحميل الردود. تحقق من صلاحيات قاعدة البيانات.</p>'; }
         }
+
+        // فتح سجل ردود الوكيل والمرشد من بطاقة الطالب مباشرة.
+        window.openStudentReferralReplies = function(studentId) {
+            if (isReadOnly || isStudentPortal) return;
+            const student = students.find(s => String(s.id) === String(studentId));
+            if (!student) return;
+            let modal = document.getElementById('studentReferralRepliesModal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'studentReferralRepliesModal';
+                modal.className = 'fixed inset-0 z-[90] bg-slate-950/60 backdrop-blur-sm p-3 flex items-center justify-center';
+                modal.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+                    <div class="bg-indigo-950 text-white p-4 flex items-center justify-between gap-3">
+                        <div><div class="font-black text-base" id="studentReferralRepliesTitle">ردود المتابعة</div><div class="text-xs text-indigo-200 mt-1">يمكن حذف الرد إذا تحسن سلوك الطالب</div></div>
+                        <button type="button" onclick="closeStudentReferralReplies()" class="text-white text-xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <div class="p-4 overflow-y-auto space-y-4">
+                        <section class="border border-indigo-200 rounded-xl p-3"><h4 class="font-black text-indigo-900 mb-2">رد وكيل المدرسة</h4><div id="studentAgentReplies" class="space-y-2"><p class="text-xs text-slate-500">جارٍ التحميل...</p></div></section>
+                        <section class="border border-teal-200 rounded-xl p-3"><h4 class="font-black text-teal-900 mb-2">رد المرشد الطلابي</h4><div id="studentCounselorReplies" class="space-y-2"><p class="text-xs text-slate-500">جارٍ التحميل...</p></div></section>
+                    </div>
+                    <div class="p-3 bg-slate-50 border-t flex justify-end"><button onclick="closeStudentReferralReplies()" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">إغلاق</button></div>
+                </div>`;
+                document.body.appendChild(modal);
+            }
+            document.getElementById('studentReferralRepliesTitle').textContent = `سجل ردود المتابعة — ${student.name}`;
+            modal.classList.remove('hidden');
+            loadReferralReplies(studentId, 'studentAgentReplies');
+            loadReferralReplies(studentId, 'studentCounselorReplies');
+            updateFloatingClockVisibility();
+        };
+
+        window.closeStudentReferralReplies = function() {
+            const modal = document.getElementById('studentReferralRepliesModal');
+            if (modal) modal.classList.add('hidden');
+            updateFloatingClockVisibility();
+        };
+
+        window.deleteReferralReply = async function(replyId, studentId, targetElementId) {
+            if (isReadOnly || isStudentPortal || !replyId) return;
+            if (!confirm('هل أنت متأكد من حذف رد الوكيل/المرشد نهائياً من سجل هذا الطالب؟ لن يؤثر ذلك على الحضور أو بقية السجلات.')) return;
+            try {
+                await db.collection('student_referral_replies').doc(replyId).delete();
+                showToast('تم حذف الرد من سجل الطالب بنجاح', 'success');
+                await loadReferralReplies(studentId, targetElementId);
+                // تحديث القسم المقابل في نافذة سجل الطالب إن كان مفتوحاً.
+                const otherTarget = targetElementId === 'studentAgentReplies' ? 'studentCounselorReplies' :
+                                    targetElementId === 'studentCounselorReplies' ? 'studentAgentReplies' : null;
+                if (otherTarget) await loadReferralReplies(studentId, otherTarget);
+            } catch (e) {
+                console.error('Delete referral reply:', e);
+                showToast('تعذر حذف الرد. تحقق من صلاحيات قاعدة البيانات.', 'warning');
+            }
+        };
 
         async function saveReferralReply(studentId, role) {
             const key = `${role}_${studentId}`;
@@ -4091,6 +4144,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                                 </a>
                                 ${!isReadOnly ? `
                                 <div class="flex items-center gap-3">
+                                    <button onclick="openStudentReferralReplies('${student.id}')" class="text-teal-700 hover:text-teal-900 text-xs font-bold flex items-center gap-1 transition" title="عرض ردود الوكيل والمرشد وإدارة سجلها">
+                                        <i class="fa-solid fa-comments"></i> ردود المتابعة
+                                    </button>
                                     <button onclick="openEditStudentModal('${student.id}')" class="text-indigo-600 hover:text-indigo-800 text-xs font-bold flex items-center gap-1 transition" title="تعديل اسم الطالب أو نقله لفصل آخر">
                                         <i class="fa-regular fa-pen-to-square"></i> تعديل
                                     </button>
