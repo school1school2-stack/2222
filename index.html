@@ -2032,6 +2032,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
+            const teacherEditMode = urlParams.get('teacherEdit') === '1';
+            if (targetStudentId && teacherEditMode) isReadOnly = false;
             // قراءة معرفات الطلاب من رابط JSON المشفر، مع دعم الروابط القديمة.
             multiReportStudentIds = [];
             multiReportStudentInfo = [];
@@ -2082,6 +2084,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 document.getElementById('bannerText').textContent = 'تقارير الطلاب المحددين - للقراءة والاطلاع فقط';
             } else if (targetStudentId) {
                 isStudentPortal = true;
+                if (urlParams.get('mode') === 'view' && !teacherEditMode) isReadOnly = true;
                 document.getElementById('mainDashboardContainer').classList.add('hidden');
                 document.querySelector('header').classList.add('hidden');
                 document.getElementById('studentPortalContainer').classList.remove('hidden');
@@ -2780,7 +2783,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                             </span>
                             ${!isReadOnly ? `
                             <button onclick="removeBehaviorLogFromDate('${reportStudentId}', '${date}', ${itemIdx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="حذف هذا السجل نهائياً">
-                                <i class="fa-solid fa-trash-can"></i> حذف
+                                <i class="fa-solid fa-trash-can"></i> حذف السلوك
                             </button>` : ''}
                         </div>
                     `;
@@ -3687,7 +3690,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
                     if (absentCount >= 3) {
                         listCount++;
-                        let studentPortalLink = `${getBasePortalUrl()}?student=${student.id}${isReadOnly ? '&mode=view' : ''}`;
+                        let studentPortalLink = `${getBasePortalUrl()}?student=${encodeURIComponent(student.id)}${isReadOnly ? '&mode=view' : '&teacherEdit=1'}`;
 
                         const card = document.createElement('div');
                         card.className = "p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2 flex-wrap shadow-sm hover:bg-slate-100 transition";
@@ -4020,7 +4023,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     }
                     logsHTML += `</div>`;
 
-                    let studentPortalLink = `${getBasePortalUrl()}?student=${student.id}${isReadOnly ? '&mode=view' : ''}`;
+                    let studentPortalLink = `${getBasePortalUrl()}?student=${encodeURIComponent(student.id)}${isReadOnly ? '&mode=view' : '&teacherEdit=1'}`;
                     return `
                         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between gap-3 hover:shadow-md transition relative">
                             <div class="flex justify-between items-start gap-3">
@@ -4310,6 +4313,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 let targetDateBehaviors = doc.data().records || {};
                 let studentLogs = targetDateBehaviors[studentId] || [];
                 if (studentLogs.length <= logIndex) return;
+                const removedBehavior = studentLogs[logIndex];
+                const behaviorLabel = removedBehavior?.name || 'السلوك المحدد';
+                if (!confirm(`هل تريد حذف سجل (${behaviorLabel}) من ملف الطالب نهائياً؟`)) return;
 
                 studentLogs.splice(logIndex, 1);
                 if (studentLogs.length === 0) {
