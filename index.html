@@ -2511,6 +2511,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
 
             host.innerHTML = '';
+            const progressBar = document.createElement('div');
+            progressBar.id = 'referralProgressSummary';
+            progressBar.className = 'mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2';
+            progressBar.innerHTML = `<div class="rounded-xl bg-indigo-50 border border-indigo-200 p-3 font-black text-indigo-900 text-sm">الوكيل: <span id="agentPendingCount">جارٍ التحميل...</span></div><div class="rounded-xl bg-teal-50 border border-teal-200 p-3 font-black text-teal-900 text-sm">المرشد: <span id="counselorPendingCount">جارٍ التحميل...</span></div>`;
+            host.appendChild(progressBar);
             // Build all report cards off-DOM first. Each copied portal contains the
             // same element IDs, so appending a card inside the loop would make
             // getElementById() target the previous card instead of the source portal.
@@ -2578,20 +2583,26 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const counselorNames = ['عبدالعزيز العتيبي','عبدالمجيد الأحيدب','علي الناصر'];
                 const makeReplyPanel = (role, label, names, color) => {
                     const assignedName = role === 'agent' ? (window.referralContext?.agentName || 'ماجد الخزيم') : (window.referralContext?.counselorName || 'عبدالعزيز العتيبي');
-                    return `<div class="rounded-xl border border-${color}-200 bg-white p-3 sm:p-4">
-                        <div class="font-black text-${color}-900 text-sm mb-2"><i class="fa-solid fa-comment-dots ml-1"></i>${label}</div>
-                        <div class="text-xs font-bold text-${color}-800 bg-${color}-50 rounded-lg px-3 py-2 mb-3">المسند إليه: ${escapeHtml(assignedName)}</div>
-                        <div id="referralSaved_${role}_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div>
-                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">دراسة حالة الطالب وملاحظاتك</label>
-                        <textarea id="referralStudy_${role}_${student.id}" rows="3" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب دراسة الحالة والملاحظات..."></textarea>
-                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">الإجراء الذي تم اتخاذه</label>
-                        <textarea id="referralAction_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب الإجراء أو التواصل أو التوجيه الذي تم..."></textarea>
-                        <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">التوصيات وخطة المتابعة</label>
-                        <textarea id="referralFollowup_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب التوصيات وموعد أو طريقة المتابعة..."></textarea>
-                        <button onclick="saveReferralReply('${student.id}','${role}')" class="no-print mt-3 bg-${color}-700 hover:bg-${color}-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال وحفظ ${label}</button>
+                    const panelId = `referralPanel_${role}_${student.id}`;
+                    return `<div class="rounded-xl border border-${color}-200 bg-white overflow-hidden">
+                        <button type="button" onclick="toggleReferralPanel('${panelId}')" class="w-full flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4 text-right">
+                            <span class="font-black text-${color}-900 text-sm"><i class="fa-solid fa-user-circle ml-1"></i>${escapeHtml(assignedName)} — ${label}</span>
+                            <span class="flex items-center gap-2"><span id="referralStatus_${role}_${student.id}" class="referral-status text-xs font-black rounded-full px-3 py-1 bg-amber-100 text-amber-800" data-role="${role}" data-state="pending">بانتظار الرد</span><i class="fa-solid fa-chevron-down text-${color}-700"></i></span>
+                        </button>
+                        <div id="${panelId}" class="hidden border-t border-${color}-100 p-3 sm:p-4">
+                            <div class="text-xs font-bold text-${color}-800 bg-${color}-50 rounded-lg px-3 py-2 mb-3">المسند إليه: ${escapeHtml(assignedName)}</div>
+                            <div id="referralSaved_${role}_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div>
+                            <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">دراسة حالة الطالب وملاحظاتك</label>
+                            <textarea id="referralStudy_${role}_${student.id}" rows="3" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب دراسة الحالة والملاحظات..."></textarea>
+                            <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">الإجراء الذي تم اتخاذه</label>
+                            <textarea id="referralAction_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب الإجراء أو التواصل أو التوجيه الذي تم..."></textarea>
+                            <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">التوصيات وخطة المتابعة</label>
+                            <textarea id="referralFollowup_${role}_${student.id}" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب التوصيات وموعد أو طريقة المتابعة..."></textarea>
+                            <button onclick="saveReferralReply('${student.id}','${role}')" class="no-print mt-3 bg-${color}-700 hover:bg-${color}-800 text-white rounded-xl px-4 py-2 text-xs font-black"><i class="fa-solid fa-floppy-disk ml-1"></i> إرسال وحفظ ${label}</button>
+                        </div>
                     </div>`;
                 };
-                reply.innerHTML = `<div class="font-black text-slate-900 text-sm">متابعة الوكيل والمرشد الطلابي لهذا الطالب</div>${makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo')}${makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
+                reply.innerHTML = `<div class="font-black text-slate-900 text-sm">اضغط على اسم الوكيل أو المرشد لفتح تفاصيل المتابعة</div>${makeReplyPanel('agent','رد وكيل المدرسة',agentNames,'indigo')}${makeReplyPanel('counselor','رد المرشد الطلابي',counselorNames,'teal')}`;
                 reportCardsFragment.appendChild(reply);
                 pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_agent_${student.id}` });
                 pendingReferralReplyLoads.push({ studentId: student.id, elementId: `referralSaved_counselor_${student.id}` });
@@ -2603,6 +2614,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             targetStudentId = previousTarget;
         }
 
+        function toggleReferralPanel(panelId) {
+            const panel = document.getElementById(panelId);
+            if (panel) panel.classList.toggle('hidden');
+        }
+
+        function updateReferralProgress() {
+            ['agent','counselor'].forEach(role => {
+                const statuses = [...document.querySelectorAll(`.referral-status[data-role="${role}"]`)];
+                const pending = statuses.filter(el => el.dataset.state !== 'done').length;
+                const done = statuses.length - pending;
+                const target = document.getElementById(role === 'agent' ? 'agentPendingCount' : 'counselorPendingCount');
+                if (target) target.textContent = `أنجز ${done} | متبقي ${pending}`;
+            });
+        }
+
         async function loadReferralReplies(studentId, targetElementId) {
             const box = document.getElementById(targetElementId); if (!box) return;
             const role = targetElementId.includes('_counselor_') ? 'counselor' : 'agent';
@@ -2610,6 +2636,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const snap = await db.collection('student_referral_replies').where('studentId','==',String(studentId)).get();
                 const docs = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(x => (x.role || 'agent') === role).sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
                 if (!box.isConnected) return;
+                const status = document.getElementById(`referralStatus_${role}_${studentId}`);
+                if (status) {
+                    status.dataset.state = docs.length ? 'done' : 'pending';
+                    status.textContent = docs.length ? 'تم الإنجاز ✓' : 'بانتظار الرد';
+                    status.className = `referral-status text-xs font-black rounded-full px-3 py-1 ${docs.length ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+                }
+                updateReferralProgress();
                 box.innerHTML = docs.length ? '' : '<p class="text-xs text-slate-500">لا توجد ردود مسجلة حتى الآن.</p>';
                 docs.forEach(item => {
                     const el=document.createElement('div'); el.className='bg-slate-50 border border-slate-200 rounded-xl p-3';
