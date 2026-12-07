@@ -1154,6 +1154,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         إضافة الطلاب المحددين للإرسال والمشاركة
                     </button>
                     <p id="managerAddedNotice" class="text-xs text-emerald-700 font-bold text-center" aria-live="polite"></p>
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                        <div class="text-xs font-black text-amber-900">الطلاب المضافون للإحالة — يمكنك حذف أي طالب قبل أو بعد الإرسال</div>
+                        <div id="managerAddedStudentsList" class="flex flex-wrap gap-2"><span class="text-xs text-slate-500">لا توجد أسماء محددة بعد</span></div>
+                    </div>
                 </div>
 
                 <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
@@ -2453,7 +2457,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             reader.readAsText(file);
         }
 
-        function renderMultiStudentReports() {
+        async function renderMultiStudentReports() {
+            const referralId = window.referralContext?.id;
+            if (referralId) {
+                try {
+                    const savedReferral = await db.collection('student_referrals').doc(referralId).get();
+                    if (savedReferral.exists) {
+                        const saved = savedReferral.data() || {};
+                        multiReportStudentIds = Array.isArray(saved.studentIds) ? saved.studentIds.map(String) : multiReportStudentIds;
+                        multiStudentReportInfo = Array.isArray(saved.studentData) ? saved.studentData : multiStudentReportInfo;
+                        window.referralContext = {...window.referralContext, recipient:saved.recipient || window.referralContext.recipient, agentName:saved.agentName || window.referralContext.agentName, counselorName:saved.counselorName || window.referralContext.counselorName, title:saved.title || window.referralContext.title, details:saved.details || window.referralContext.details, category:saved.category || window.referralContext.category};
+                    }
+                } catch (e) { console.error('Load saved referral failed:', e); }
+            }
             const host = document.getElementById('multiStudentReportsList');
             const portal = document.getElementById('studentPortalContainer');
             if (!host || !portal) return;
@@ -4666,8 +4682,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function shareReportWithManager() {
-            managerSelectedStudentIds = new Set();
-            currentReferralId = null;
+            // احتفظ بنفس قائمة الإحالة ومعرفها عند فتح النافذة مرة أخرى لتعديل الإحالة المرسلة.
+            if (!currentReferralId) managerSelectedStudentIds = new Set();
+            if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
             const search = document.getElementById('managerStudentSearch');
             if (search) search.value = '';
             const addedNotice = document.getElementById('managerAddedNotice');
@@ -4738,6 +4755,49 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function updateManagerSelectionCount() {
             const el = document.getElementById('managerSelectionCount');
             if (el) el.textContent = managerSelectedStudentIds.size ? `تم تحديد ${managerSelectedStudentIds.size} طالب` : 'لم يتم تحديد طلاب — مشاركة الفصل كاملاً';
+            const list = document.getElementById('managerAddedStudentsList');
+            if (list) {
+                list.innerHTML = '';
+                const chosen = getManagerEligibleStudents().filter(st => managerSelectedStudentIds.has(st.id) || managerSelectedStudentIds.has(String(st.id)));
+                if (!chosen.length) list.innerHTML = '<span class="text-xs text-slate-500">لم تتم إضافة طلاب محددين — سيُشارك الفصل كاملاً</span>';
+                chosen.forEach(st => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-2 rounded-full bg-white border border-amber-300 px-3 py-1.5 text-xs font-bold text-slate-800';
+                    const name = document.createElement('span'); name.textContent = `${st.name} — ${st.group}`;
+                    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'text-rose-700 font-black'; remove.title = 'حذف الطالب من الإحالة'; remove.textContent = '×';
+                    remove.addEventListener('click', () => removeStudentFromCurrentReferral(st.id));
+                    chip.append(name, remove); list.appendChild(chip);
+                });
+            }
+        }
+
+        function removeStudentFromCurrentReferral(studentId) {
+            managerSelectedStudentIds.delete(studentId);
+            managerSelectedStudentIds.delete(String(studentId));
+            updateManagerSelectionCount();
+            renderManagerStudentChoices();
+            updateShareUrl();
+            const notice = document.getElementById('managerAddedNotice');
+            if (notice) notice.textContent = 'تم حذف الطالب من قائمة الإحالة. اضغط حفظ التعديلات/نسخ الرابط أو إرسال واتساب لتحديث الرابط المرسل.';
+        }
+
+        async function persistCurrentReferral() {
+            const ids = Array.from(managerSelectedStudentIds).map(String);
+            const selectedRecords = getManagerEligibleStudents().filter(st => ids.includes(String(st.id))).map(st => ({id:String(st.id), name:st.name, group:st.group}));
+            const recipient = document.getElementById('referralRecipientSelect')?.value || 'وكيل المدرسة';
+            const data = {
+                studentIds: ids.length ? ids : getManagerEligibleStudents().map(st => String(st.id)),
+                studentData: ids.length ? selectedRecords : getManagerEligibleStudents().map(st => ({id:String(st.id), name:st.name, group:st.group})),
+                recipient,
+                agentName: document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم',
+                counselorName: document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي',
+                title: document.getElementById('referralTitleInput')?.value || 'إحالة للمتابعة واتخاذ ما يلزم',
+                details: document.getElementById('referralDetailsInput')?.value || '',
+                category: (document.getElementById('referralCategorySelect')?.value === 'أخرى' ? document.getElementById('referralCustomCategoryInput')?.value : document.getElementById('referralCategorySelect')?.value) || '',
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            await db.collection('student_referrals').doc(currentReferralId).set(data, {merge:true});
+            return data;
         }
 
         function closeShareModal() {
@@ -4745,14 +4805,18 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateFloatingClockVisibility();
         }
 
-        function copyShareUrl() {
+        async function copyShareUrl() {
             const shareInput = document.getElementById('shareUrlInput');
+            try { await persistCurrentReferral(); }
+            catch (e) { console.error('Save referral failed:', e); showToast('تعذر حفظ الإحالة في قاعدة البيانات؛ لم يتم تحديث الرابط المشترك.', 'warning'); return; }
             shareInput.select();
             document.execCommand('copy');
-            showToast('تم نسخ رابط لوحة المدير بنجاح 📋', 'success');
+            showToast('تم حفظ الإحالة ونسخ الرابط. أي تعديل لاحق سيظهر عند فتح الرابط نفسه.', 'success');
         }
 
-        function sendReportToWhatsAppManager() {
+        async function sendReportToWhatsAppManager() {
+            try { await persistCurrentReferral(); }
+            catch (e) { console.error('Save referral failed:', e); showToast('تعذر حفظ الإحالة في قاعدة البيانات؛ لم يتم فتح واتساب.', 'warning'); return; }
             const shareUrl = document.getElementById('shareUrlInput').value;
             const selectedCount = managerSelectedStudentIds.size;
             const eligibleIds = new Set(getManagerEligibleStudents().map(st => String(st.id)));
