@@ -2506,9 +2506,28 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const card = document.createElement('section');
                 card.className = 'bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-5';
                 card.innerHTML = portal.innerHTML;
+                // احفظ نوع البطاقة قبل إزالة أحداث النسخة المستنسخة، ثم أعد ربطها
+                // بمعرّف الطالب الصحيح حتى لا تفتح تفاصيل آخر طالب في التقرير.
+                const categoryCards = [...card.querySelectorAll('[onclick*="openPortalCategoryModal"]')].map(el => {
+                    const match = (el.getAttribute('onclick') || '').match(/openPortalCategoryModal\(['"]([^'"]+)['"]\)/);
+                    return match ? { element: el, category: match[1] } : null;
+                }).filter(Boolean);
                 card.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
-                // Preserve all report controls and icons in the read-only copy.
-                // Remove only actions from cloned controls; category-card click handlers are rebound above.
+                categoryCards.forEach(({ element, category }) => {
+                    element.style.cursor = 'pointer';
+                    element.setAttribute('role', 'button');
+                    element.setAttribute('tabindex', '0');
+                    const openForThisStudent = (ev) => {
+                        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+                        targetStudentId = String(student.id);
+                        openPortalCategoryModal(category);
+                    };
+                    element.addEventListener('click', openForThisStudent);
+                    element.addEventListener('keydown', ev => {
+                        if (ev.key === 'Enter' || ev.key === ' ') openForThisStudent(ev);
+                    });
+                });
+                // أبقِ الأيقونات والبطاقات كما هي، وعطّل فقط أدوات التعديل داخل التقرير المقروء.
                 card.querySelectorAll('button, input, select, textarea').forEach(el => {
                     if (el.tagName === 'BUTTON') {
                         el.removeAttribute('onclick');
