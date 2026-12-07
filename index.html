@@ -91,7 +91,7 @@
     <script>
         (function() {
             const params = new URLSearchParams(window.location.search);
-            if (params.get('category') || params.get('student') || params.get('portal') === 'student') {
+            if (params.get('category') || params.get('student') || params.get('students') || params.get('portal') === 'student') {
                 document.documentElement.classList.add('direct-view-mode');
             }
         })();
@@ -158,6 +158,14 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-6">
+
+        <div id="multiStudentReportsContainer" class="hidden max-w-5xl mx-auto mt-6 space-y-5">
+            <div class="bg-indigo-950 text-white rounded-2xl p-5 shadow-lg">
+                <h2 class="text-xl font-black">تقارير الطلاب المحددين</h2>
+                <p id="multiReportSubtitle" class="text-sm text-indigo-200 mt-1">عرض شامل للقراءة فقط</p>
+            </div>
+            <div id="multiStudentReportsList" class="space-y-5"></div>
+        </div>
 
         <div id="studentLoginContainer" class="hidden max-w-md mx-auto mt-6">
             <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
@@ -994,6 +1002,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     يمكنك إرسال رابط لوحة المتابعة الشاملة مباشرة للمدير (بصلاحية العرض والقراءة فقط دون تعديل) أو نسخ الرابط:
                 </p>
 
+                <div class="space-y-2">
+                    <label class="block text-xs font-black text-slate-700">اختر الطلاب المراد مشاركة تقاريرهم (اترك الاختيار فارغاً لمشاركة الفصل كاملاً):</label>
+                    <input id="managerStudentSearch" type="text" oninput="renderManagerStudentChoices()" placeholder="ابحث باسم الطالب..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span id="managerSelectionCount" class="text-xs font-bold text-indigo-700">لم يتم تحديد طلاب</span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="toggleManagerStudentSelection(true)" class="text-xs font-bold text-indigo-700">تحديد الظاهر</button>
+                            <button type="button" onclick="toggleManagerStudentSelection(false)" class="text-xs font-bold text-rose-700">إلغاء الظاهر</button>
+                        </div>
+                    </div>
+                    <div id="managerStudentChoices" class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl p-2 space-y-1 bg-slate-50"></div>
+                </div>
+
                 <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
                     <input type="text" id="shareUrlInput" readonly value="" class="bg-transparent text-xs font-mono font-bold text-slate-700 w-full focus:outline-none">
                     <button onclick="copyShareUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0">
@@ -1090,6 +1111,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let isReadOnly = false; 
         let isStudentPortal = false;
         let isUnifiedStudentLogin = false;
+        let isMultiStudentReport = false;
+        let multiReportStudentIds = [];
+        let managerSelectedStudentIds = new Set();
         let targetStudentId = null;
         let activeGroup = 'الجميع'; 
         let groups = ['أول - أول', 'أول - ثاني', 'ثاني - أول']; 
@@ -1822,6 +1846,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
+            multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => x.trim()).filter(Boolean);
             const portalMode = urlParams.get('portal');
             const viewCategory = urlParams.get('category');
             const paramDate = urlParams.get('date');
@@ -1848,6 +1873,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 document.getElementById('studentLoginContainer').classList.remove('hidden');
                 const loader = document.getElementById('instantLoader');
                 if (loader) loader.style.setProperty('display', 'none', 'important');
+            } else if (multiReportStudentIds.length) {
+                isMultiStudentReport = true;
+                isReadOnly = true;
+                document.getElementById('mainDashboardContainer').classList.add('hidden');
+                document.querySelector('header').classList.add('hidden');
+                document.getElementById('multiStudentReportsContainer').classList.remove('hidden');
+                document.getElementById('readOnlyBanner').classList.remove('hidden');
+                document.getElementById('bannerText').textContent = 'تقارير الطلاب المحددين - للقراءة والاطلاع فقط';
             } else if (targetStudentId) {
                 isStudentPortal = true;
                 document.getElementById('mainDashboardContainer').classList.add('hidden');
@@ -1959,7 +1992,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function updateShareUrl() {
-            const shareUrl = `${getBasePortalUrl()}?mode=view&group=${encodeURIComponent(activeGroup)}`;
+            const ids = Array.from(managerSelectedStudentIds || []);
+            const shareUrl = ids.length ? `${getBasePortalUrl()}?students=${encodeURIComponent(ids.join(','))}` : `${getBasePortalUrl()}?mode=view&group=${encodeURIComponent(activeGroup)}`;
             document.getElementById('shareUrlInput').value = shareUrl;
         }
 
@@ -2045,6 +2079,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (cloudStatus) cloudStatus.textContent = "متصل ومزامن";
                 if (cloudIcon) cloudIcon.className = "fa-solid fa-cloud text-emerald-400";
                 
+                if (isMultiStudentReport && students.length > 0) renderMultiStudentReports();
                 if (isStudentPortal && students.length > 0) {
                     const loader = document.getElementById('instantLoader');
                     if (loader) loader.style.setProperty('display', 'none', 'important');
@@ -2070,6 +2105,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (isStudentPortal) {
                     renderStudentPortalView();
                 }
+                if (isMultiStudentReport) renderMultiStudentReports();
                 if (!isStudentPortal && !isUnifiedStudentLogin && !window.pendingViewCategory) {
                     renderTable();
                 }
@@ -2090,6 +2126,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (isStudentPortal) {
                     renderStudentPortalView();
                 }
+                if (isMultiStudentReport) renderMultiStudentReports();
                 if (!isStudentPortal && !isUnifiedStudentLogin && !window.pendingViewCategory) {
                     renderTable();
                 }
@@ -2171,6 +2208,34 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 }
             };
             reader.readAsText(file);
+        }
+
+        function renderMultiStudentReports() {
+            const host = document.getElementById('multiStudentReportsList');
+            const portal = document.getElementById('studentPortalContainer');
+            if (!host || !portal || !students.length) return;
+            const loader = document.getElementById('instantLoader');
+            if (loader) loader.style.setProperty('display', 'none', 'important');
+            const validStudents = multiReportStudentIds.map(id => students.find(st => st.id === id)).filter(Boolean);
+            document.getElementById('multiReportSubtitle').textContent =
+                `عدد الطلاب: ${validStudents.length} | عرض كامل للسجلات المتاحة | قراءة فقط`;
+            host.innerHTML = '';
+            const previousTarget = targetStudentId;
+            validStudents.forEach((student, index) => {
+                targetStudentId = student.id;
+                renderStudentPortalView();
+                const card = document.createElement('section');
+                card.className = 'bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-5';
+                card.innerHTML = portal.innerHTML;
+                card.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
+                card.querySelectorAll('button').forEach(el => el.remove());
+                const title = document.createElement('div');
+                title.className = 'bg-indigo-50 text-indigo-900 rounded-xl px-4 py-2 mb-3 font-black text-sm';
+                title.textContent = `تقرير الطالب ${index + 1}: ${student.name} — ${student.group}`;
+                card.prepend(title);
+                host.appendChild(card);
+            });
+            targetStudentId = previousTarget;
         }
 
         function renderStudentPortalView() {
@@ -3995,9 +4060,60 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function shareReportWithManager() {
+            managerSelectedStudentIds = new Set();
+            const search = document.getElementById('managerStudentSearch');
+            if (search) search.value = '';
+            renderManagerStudentChoices();
             updateShareUrl();
             document.getElementById('shareModal').classList.remove('hidden');
             updateFloatingClockVisibility();
+        }
+
+        function getManagerEligibleStudents() {
+            return students.filter(st => activeGroup === 'الجميع' || st.group === activeGroup);
+        }
+
+        function renderManagerStudentChoices() {
+            const box = document.getElementById('managerStudentChoices');
+            if (!box) return;
+            const query = (document.getElementById('managerStudentSearch')?.value || '').trim().toLowerCase();
+            const list = getManagerEligibleStudents().filter(st => st.name.toLowerCase().includes(query));
+            box.innerHTML = '';
+            if (!list.length) {
+                box.innerHTML = '<p class="text-xs text-slate-400 text-center p-3">لا توجد أسماء مطابقة</p>';
+            }
+            list.forEach(st => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-2 p-2 rounded-lg hover:bg-indigo-50 text-sm cursor-pointer';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox'; cb.checked = managerSelectedStudentIds.has(st.id);
+                cb.className = 'w-4 h-4';
+                cb.addEventListener('change', () => {
+                    if (cb.checked) managerSelectedStudentIds.add(st.id);
+                    else managerSelectedStudentIds.delete(st.id);
+                    updateManagerSelectionCount();
+                    updateShareUrl();
+                });
+                const name = document.createElement('span');
+                name.textContent = `${st.name} — ${st.group}`;
+                label.append(cb, name); box.appendChild(label);
+            });
+            updateManagerSelectionCount();
+        }
+
+        function toggleManagerStudentSelection(checked) {
+            const query = (document.getElementById('managerStudentSearch')?.value || '').trim().toLowerCase();
+            getManagerEligibleStudents().filter(st => st.name.toLowerCase().includes(query)).forEach(st => {
+                if (checked) managerSelectedStudentIds.add(st.id);
+                else managerSelectedStudentIds.delete(st.id);
+            });
+            renderManagerStudentChoices();
+            updateShareUrl();
+        }
+
+        function updateManagerSelectionCount() {
+            const el = document.getElementById('managerSelectionCount');
+            if (el) el.textContent = managerSelectedStudentIds.size ? `تم تحديد ${managerSelectedStudentIds.size} طالب` : 'لم يتم تحديد طلاب — مشاركة الفصل كاملاً';
         }
 
         function closeShareModal() {
@@ -4014,7 +4130,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function sendReportToWhatsAppManager() {
             const shareUrl = document.getElementById('shareUrlInput').value;
-            const rawMessage = `سعادة مدير المدرسة المحترم،\n\nيمكنكم الاطلاع على لوحة المتابعة الكاملة للفصل: (${activeGroup}) عبر الرابط:\n${shareUrl}\n\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
+            const selectedCount = managerSelectedStudentIds.size;
+            const scopeText = selectedCount ? `تقارير الطلاب المحددين وعددهم (${selectedCount})` : `لوحة المتابعة الكاملة للفصل (${activeGroup})`;
+            const rawMessage = `سعادة وكيل المدرسة المحترم،\n\nيمكنكم الاطلاع على ${scopeText} عبر الرابط التالي:\n${shareUrl}\n\nالرابط مخصص للعرض والقراءة فقط.\nإعداد المعلم: أ/ عبدالعزيز الفيفي (ثانوية الأمير عبدالمجيد)`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(rawMessage)}`, '_blank');
         }
 
