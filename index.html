@@ -1084,6 +1084,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">الوكيل المسؤول عن الإحالة</label>
+                        <select id="assignedAgentSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+                            <option value="ماجد الخزيم">ماجد الخزيم</option>
+                            <option value="يزيد الشثري">يزيد الشثري</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-700 mb-1">المرشد الطلابي المسؤول</label>
+                        <select id="assignedCounselorSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+                            <option value="عبدالعزيز العتيبي">عبدالعزيز العتيبي</option>
+                            <option value="عبدالمجيد الأحيدب">عبدالمجيد الأحيدب</option>
+                            <option value="علي الناصر">علي الناصر</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block text-xs font-black text-slate-700 mb-1">جهة الإحالة</label>
                         <select id="referralRecipientSelect" onchange="updateShareUrl()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
                             <option value="وكيل المدرسة">وكيل المدرسة</option>
@@ -2028,7 +2043,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 } catch (e) { console.warn('تعذر قراءة قائمة الطلاب المشفرة:', e); }
             }
             if (!multiReportStudentIds.length) multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => String(x).trim()).filter(Boolean);
-            window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '', category: urlParams.get('referralCategory') || '' };
+            window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', agentName: urlParams.get('agentName') || 'ماجد الخزيم', counselorName: urlParams.get('counselorName') || 'عبدالعزيز العتيبي', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '', category: urlParams.get('referralCategory') || '' };
             const portalMode = urlParams.get('portal');
             const viewCategory = urlParams.get('category');
             const paramDate = urlParams.get('date');
@@ -2187,7 +2202,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 params.set('studentData', JSON.stringify(selectedRecords.map(st => ({id:String(st.id), name:st.name, group:st.group}))));
                 params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
             } else { params.set('mode', 'view'); params.set('group', activeGroup); }
-            params.set('recipient', recipient); params.set('referralTitle', title);
+            params.set('recipient', recipient); params.set('agentName', document.getElementById('assignedAgentSelect')?.value || 'ماجد الخزيم'); params.set('counselorName', document.getElementById('assignedCounselorSelect')?.value || 'عبدالعزيز العتيبي'); params.set('referralTitle', title);
             const category = document.getElementById('referralCategorySelect')?.value || '';
             if (category) params.set('referralCategory', category);
             if (details.trim()) params.set('referralDetails', details.trim());
@@ -2554,12 +2569,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const agentNames = ['ماجد الخزيم','يزيد الشثري'];
                 const counselorNames = ['عبدالعزيز العتيبي','عبدالمجيد الأحيدب','علي الناصر'];
                 const makeReplyPanel = (role, label, names, color) => {
-                    const options = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+                    const assignedName = role === 'agent' ? (window.referralContext?.agentName || 'ماجد الخزيم') : (window.referralContext?.counselorName || 'عبدالعزيز العتيبي');
                     return `<div class="rounded-xl border border-${color}-200 bg-white p-3 sm:p-4">
                         <div class="font-black text-${color}-900 text-sm mb-2"><i class="fa-solid fa-comment-dots ml-1"></i>${label}</div>
+                        <div class="text-xs font-bold text-${color}-800 bg-${color}-50 rounded-lg px-3 py-2 mb-3">المسند إليه: ${escapeHtml(assignedName)}</div>
                         <div id="referralSaved_${role}_${student.id}" class="space-y-2 text-sm mb-3"><p class="text-xs text-slate-500">جارٍ تحميل الردود السابقة...</p></div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">اسم ${label}</label>
-                        <select id="referralResponder_${role}_${student.id}" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold"><option value="">اختر الاسم</option>${options}</select>
                         <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">دراسة حالة الطالب وملاحظاتك</label>
                         <textarea id="referralStudy_${role}_${student.id}" rows="3" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm" placeholder="اكتب دراسة الحالة والملاحظات..."></textarea>
                         <label class="block text-xs font-bold text-slate-700 mt-3 mb-1">الإجراء الذي تم اتخاذه</label>
@@ -2600,12 +2614,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         async function saveReferralReply(studentId, role) {
             const key = `${role}_${studentId}`;
-            const nameInput=document.getElementById(`referralResponder_${key}`);
+            const responder = role === 'agent' ? (window.referralContext?.agentName || 'ماجد الخزيم') : (window.referralContext?.counselorName || 'عبدالعزيز العتيبي');
             const study=(document.getElementById(`referralStudy_${key}`)?.value || '').trim();
             const action=(document.getElementById(`referralAction_${key}`)?.value || '').trim();
             const followup=(document.getElementById(`referralFollowup_${key}`)?.value || '').trim();
-            const responder=(nameInput?.value || '').trim();
-            if (!responder) { showToast('اختر اسم الوكيل أو المرشد أولاً','warning'); return; }
             if (!study && !action && !followup) { showToast('اكتب دراسة الحالة أو الإجراء أو التوصيات قبل الحفظ','warning'); return; }
             try {
                 const student = students.find(s=>String(s.id)===String(studentId));
