@@ -102,7 +102,7 @@
     <script>
         (function() {
             const params = new URLSearchParams(window.location.search);
-            if (params.get('category') || params.get('student') || params.get('students') || params.get('portal') === 'student') {
+            if (params.get('category') || params.get('student') || params.get('students') || params.get('studentIds') || params.get('studentData') || params.get('portal') === 'student') {
                 document.documentElement.classList.add('direct-view-mode');
             }
         })();
@@ -1237,6 +1237,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let isUnifiedStudentLogin = false;
         let isMultiStudentReport = false;
         let multiReportStudentIds = [];
+        let multiReportStudentInfo = [];
         let managerSelectedStudentIds = new Set();
         let currentReferralId = null;
         let targetStudentId = null;
@@ -2016,6 +2017,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             targetStudentId = urlParams.get('student');
             // قراءة معرفات الطلاب من رابط JSON المشفر، مع دعم الروابط القديمة.
             multiReportStudentIds = [];
+            multiReportStudentInfo = [];
+            const encodedStudentInfo = urlParams.get('studentData');
+            if (encodedStudentInfo) { try { const parsedInfo = JSON.parse(encodedStudentInfo); if (Array.isArray(parsedInfo)) multiReportStudentInfo = parsedInfo; } catch (e) { console.warn('تعذر قراءة بيانات الطلاب المرفقة:', e); } }
             const encodedStudentIds = urlParams.get('studentIds');
             if (encodedStudentIds) {
                 try {
@@ -2178,7 +2182,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!currentReferralId) currentReferralId = 'ref-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
             const params = new URLSearchParams();
             if (ids.length) {
+                const selectedRecords = getManagerEligibleStudents().filter(st => ids.some(id => String(id) === String(st.id)));
                 params.set('studentIds', JSON.stringify(ids.map(id => String(id))));
+                params.set('studentData', JSON.stringify(selectedRecords.map(st => ({id:String(st.id), name:st.name, group:st.group}))));
                 params.set('students', ids.map(id => String(id)).join(',')); // توافق مع الروابط السابقة
             } else { params.set('mode', 'view'); params.set('group', activeGroup); }
             params.set('recipient', recipient); params.set('referralTitle', title);
@@ -2271,7 +2277,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (cloudStatus) cloudStatus.textContent = "متصل ومزامن";
                 if (cloudIcon) cloudIcon.className = "fa-solid fa-cloud text-emerald-400";
                 
-                if (isMultiStudentReport && students.length > 0) renderMultiStudentReports();
+                if (isMultiStudentReport) renderMultiStudentReports();
                 if (isStudentPortal && students.length > 0) {
                     const loader = document.getElementById('instantLoader');
                     if (loader) loader.style.setProperty('display', 'none', 'important');
@@ -2409,13 +2415,20 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const loader = document.getElementById('instantLoader');
             if (loader) loader.style.setProperty('display', 'none', 'important');
             const studentIndex = new Map(students.map(st => [String(st.id).trim(), st]));
-            const validStudents = multiReportStudentIds.length
-                ? multiReportStudentIds.map(id => studentIndex.get(String(id).trim())).filter(Boolean)
+            const normalizeStudentText = value => String(value || '').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim().toLowerCase();
+            const validStudents = (multiReportStudentIds.length || multiReportStudentInfo.length)
+                ? (multiReportStudentInfo.length ? multiReportStudentInfo : multiReportStudentIds.map(id => ({id}))).map(item => {
+                    const byId = item.id != null ? studentIndex.get(String(item.id).trim()) : null;
+                    if (byId) return byId;
+                    // احتياط: مطابقة الاسم والفصل إذا تغيّر معرّف سجل الطالب بين نسختين من قاعدة البيانات.
+                    if (item.name) return students.find(st => normalizeStudentText(st.name) === normalizeStudentText(item.name) && (!item.group || normalizeStudentText(st.group) === normalizeStudentText(item.group))) || null;
+                    return null;
+                }).filter(Boolean).filter((st, i, arr) => arr.findIndex(x => String(x.id) === String(st.id)) === i)
                 : students.filter(st => new URLSearchParams(location.search).get('mode') === 'view' && (new URLSearchParams(location.search).get('group') === 'الجميع' || st.group === new URLSearchParams(location.search).get('group')));
             const ctx = window.referralContext || {};
             document.getElementById('multiReportSubtitle').textContent = validStudents.length
                 ? `عدد الطلاب: ${validStudents.length} | التقارير والسجلات المتاحة`
-                : (multiReportStudentIds.length ? `لم يتم العثور على الطلاب المحددين (${multiReportStudentIds.length}). تحقق من الرابط أو حدّث بيانات الطلاب.` : 'لا يوجد طلاب لعرضهم في هذا التقرير.');
+                : ((multiReportStudentIds.length || multiReportStudentInfo.length) ? `تعذر مطابقة الطلاب المحددين مع سجلات قاعدة البيانات. المعرّفات المرسلة: ${multiReportStudentIds.length || multiReportStudentInfo.length}، والسجلات المحمّلة: ${students.length}. تأكد من اتصال قاعدة البيانات وصلاحية القراءة، ثم أنشئ رابطًا جديدًا.` : (students.length ? 'لا يوجد طلاب لعرضهم في هذا التقرير.' : 'جارٍ انتظار تحميل سجلات الطلاب من قاعدة البيانات...'));
             document.getElementById('referralRecipientBadge').textContent = `جهة الإحالة: ${ctx.recipient || 'وكيل المدرسة'}`;
             document.getElementById('referralPageTitle').textContent = ctx.title || 'إحالة للمتابعة واتخاذ ما يلزم';
             document.getElementById('referralStudentCount').textContent = validStudents.length;
