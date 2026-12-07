@@ -2506,7 +2506,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const card = document.createElement('section');
                 card.className = 'bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-5';
                 card.innerHTML = portal.innerHTML;
-                card.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
+                // Preserve report detail cards in the multi-student referral view.
+                // Each click must open the shared detail modal for THIS student's records.
+                card.querySelectorAll('[onclick]').forEach(el => {
+                    const handler = el.getAttribute('onclick') || '';
+                    const categoryMatch = handler.match(/openPortalCategoryModal\s*\(\s*['"]([^'"]+)['"]\s*\)/);
+                    el.removeAttribute('onclick');
+                    if (categoryMatch) {
+                        const category = categoryMatch[1];
+                        el.style.cursor = 'pointer';
+                        el.setAttribute('role', 'button');
+                        el.setAttribute('tabindex', '0');
+                        el.addEventListener('click', () => {
+                            targetStudentId = student.id;
+                            openPortalCategoryModal(category);
+                        });
+                        el.addEventListener('keydown', ev => {
+                            if (ev.key === 'Enter' || ev.key === ' ') {
+                                ev.preventDefault();
+                                targetStudentId = student.id;
+                                openPortalCategoryModal(category);
+                            }
+                        });
+                    }
+                });
                 card.querySelectorAll('button').forEach(el => el.remove());
                 const title = document.createElement('div');
                 title.className = 'bg-gradient-to-l from-indigo-100 to-sky-50 text-indigo-950 rounded-xl px-4 py-3 mb-3 font-black text-sm border border-indigo-200';
