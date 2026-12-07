@@ -114,6 +114,44 @@
 <style>
 @media print { body { background:#fff !important; } #multiStudentReportsContainer { max-width:100% !important; margin:0 !important; padding:0 !important; } .no-print, #readOnlyBanner, header, #instantLoader { display:none !important; } #referralPrintHeader, #multiStudentReportsList > section { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; } #multiStudentReportsList > section { margin-bottom:12px; } textarea, input { border:1px solid #94a3b8 !important; } }
 </style>
+
+<style id="share-modal-responsive-fix">
+/* نافذة الإحالة قابلة للتمرير على الأجهزة اللوحية بالوضع الأفقي */
+#shareModal {
+  align-items: flex-start !important;
+  justify-content: center !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) !important;
+}
+#shareModal > div {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: calc(100vh - 16px) !important;
+  max-height: calc(100dvh - 16px) !important;
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+#shareModal > div > .p-6 {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#shareModal > div > .p-5,
+#shareModal > div > .p-4 { flex: 0 0 auto !important; }
+@media (orientation: landscape) and (max-height: 700px) {
+  #shareModal { padding-top: 6px !important; padding-bottom: 6px !important; }
+  #shareModal > div { max-height: calc(100vh - 12px) !important; max-height: calc(100dvh - 12px) !important; border-radius: 14px !important; }
+  #shareModal > div > .p-5 { padding: 10px 16px !important; }
+  #shareModal > div > .p-6 { padding: 12px 16px !important; }
+  #shareModal > div > .p-4 { padding: 8px 16px !important; }
+}
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
