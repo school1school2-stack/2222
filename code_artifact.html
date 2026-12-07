@@ -38,6 +38,31 @@
             animation: none !important;
             transform: scale(1.04);
         }
+
+        /* نبض خاص لعدّاد الحصة عند التشغيل أو عند نهاية الدقيقة */
+        @keyframes timerPulseUrgent {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.35), 0 0 0 0 rgba(245, 158, 11, 0.7);
+            }
+            50% {
+                transform: scale(1.06);
+                box-shadow: 0 14px 30px -5px rgba(244, 63, 94, 0.55), 0 0 0 10px rgba(244, 63, 94, 0);
+            }
+        }
+        .timer-minute-pulse {
+            animation: timerPulseUrgent 0.95s ease-in-out infinite !important;
+            border-color: #fb7185 !important;
+        }
+
+        @keyframes timerHeartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
+        .timer-active-beat {
+            animation: timerHeartbeat 1s infinite ease-in-out;
+        }
+
         input[type="date"]::-webkit-calendar-picker-indicator {
             filter: invert(84%) sepia(56%) saturate(600%) hue-rotate(355deg) brightness(103%) contrast(103%);
             cursor: pointer;
@@ -507,17 +532,74 @@
         </div>
     </main>
 
-    <!-- أيقونة متحركة وقابلة للسحب بإصبعك إلى أي مكان وتظهر في كل مكان بما فيها تقارير الطلاب -->
-    <button id="floatingClockBadge" type="button" onclick="handleFloatingClockClick()" class="fixed bottom-5 right-5 z-[65] floating-motion bg-indigo-950/95 hover:bg-indigo-900 backdrop-blur-md text-white border border-amber-300/50 rounded-2xl px-3 py-2 shadow-xl flex items-center gap-2.5 cursor-grab active:cursor-grabbing" title="اسحبها بإصبعك لأي جهة تريدها، أو اضغط للعودة للأعلى">
-        <span class="w-7 h-7 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs shrink-0">
-            <i class="fa-regular fa-clock"></i>
-        </span>
-        <div class="text-right leading-tight">
-            <div id="floatingClockTime" class="text-xs font-black text-amber-300 font-mono" dir="ltr">00:00:00</div>
-            <div id="floatingClockDate" class="text-[10px] font-bold text-indigo-100 mt-0.5">--</div>
-            <div class="text-[9.5px] font-extrabold text-amber-200/95 mt-0.5"> ✍️ عبدالعزيز الفيفي </div>
+    <!-- البطاقة العائمة الموحدة: الساعة المتحركة + عداد زمن الحصة التنازلي + التوقيع -->
+    <div id="floatingClockBadge" class="fixed bottom-5 right-5 z-[65] floating-motion bg-indigo-950/95 hover:bg-indigo-900/95 backdrop-blur-md text-white border border-amber-300/50 rounded-2xl px-3 py-2 shadow-2xl transition-colors duration-300 cursor-grab active:cursor-grabbing" title="اسحب البطاقة لأي مكان في الصفحة">
+        <div class="flex items-center gap-2.5">
+            <!-- قسم الساعة والتاريخ -->
+            <div onclick="handleFloatingClockClick()" class="flex items-center gap-2 cursor-pointer" title="اضغط للعودة للأعلى">
+                <span class="w-7 h-7 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-regular fa-clock"></i>
+                </span>
+                <div class="text-right leading-tight">
+                    <div id="floatingClockTime" class="text-[11px] font-black text-amber-300 font-mono" dir="ltr">00:00:00</div>
+                    <div id="floatingClockDate" class="text-[9.5px] font-bold text-indigo-100 mt-0.5">--</div>
+                    <div class="text-[9px] font-extrabold text-amber-200/95 mt-0.5"> ✍️ عبدالعزيز الفيفي </div>
+                </div>
+            </div>
+
+            <!-- فاصل رأسي -->
+            <div class="h-9 w-px bg-white/20 shrink-0"></div>
+
+            <!-- قسم عداد زمن الحصة المدمج -->
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="lessonTimerToggleBtn" onclick="toggleLessonTimer()" class="w-7 h-7 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-xs shadow transition shrink-0" title="تشغيل / إيقاف زمن الحصة">
+                    <i id="lessonTimerPlayIcon" class="fa-solid fa-play"></i>
+                </button>
+
+                <div onclick="toggleLessonTimerSettings()" class="text-right leading-none cursor-pointer min-w-[54px]" title="اضغط لضبط دقائق الحصة">
+                    <div class="flex items-center gap-1">
+                        <span id="lessonTimerPulseDot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        <span id="lessonTimerStatusText" class="text-[9px] font-bold text-slate-300">زمن الحصة</span>
+                    </div>
+                    <div id="lessonTimerDisplay" class="text-xs font-black text-amber-300 font-mono tracking-wider mt-0.5" dir="ltr">45:00</div>
+                </div>
+
+                <button type="button" onclick="toggleLessonTimerSettings()" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-indigo-200 flex items-center justify-center text-[10px] transition shrink-0" title="ضبط الدقائق والصوت">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
         </div>
-    </button>
+
+        <!-- لوحة ضبط دقائق الحصة والصوت المدمجة -->
+        <div id="lessonTimerSettingsPanel" class="hidden mt-2 pt-2 border-t border-indigo-800/80 space-y-2">
+            <div class="flex items-center justify-between gap-2 bg-indigo-900/60 border border-indigo-700/60 rounded-lg px-2 py-1">
+                <label class="text-[10px] font-bold text-amber-300 shrink-0">نهاية الحصة عند:</label>
+                <input type="time" id="lessonTimerTargetTimeInput" value="08:40" onchange="setLessonTimerTargetClock(this.value)" class="bg-indigo-950 border border-amber-400/50 rounded-md px-1.5 py-0.5 text-[11px] font-black text-amber-300 font-mono focus:outline-none focus:border-amber-300" title="اختر وقت نهاية الحصة مثل 08:40">
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+                <label class="text-[10px] font-bold text-indigo-200 shrink-0">مدة الحصة (بالدقائق):</label>
+                <input type="number" id="lessonTimerMinutesInput" min="1" max="180" value="45" onchange="setLessonTimerDuration(this.value)" class="w-16 bg-indigo-900/90 border border-indigo-500/60 rounded-lg px-2 py-0.5 text-xs font-black text-amber-300 text-center focus:outline-none focus:border-amber-300">
+            </div>
+
+            <div class="grid grid-cols-4 gap-1">
+                <button type="button" onclick="setLessonTimerDuration(5)" class="bg-indigo-900/80 hover:bg-amber-400 hover:text-indigo-950 text-[10px] font-bold py-1 rounded-md transition">5د</button>
+                <button type="button" onclick="setLessonTimerDuration(15)" class="bg-indigo-900/80 hover:bg-amber-400 hover:text-indigo-950 text-[10px] font-bold py-1 rounded-md transition">15د</button>
+                <button type="button" onclick="setLessonTimerDuration(40)" class="bg-indigo-900/80 hover:bg-amber-400 hover:text-indigo-950 text-[10px] font-bold py-1 rounded-md transition">40د</button>
+                <button type="button" onclick="setLessonTimerDuration(45)" class="bg-indigo-900/80 hover:bg-amber-400 hover:text-indigo-950 text-[10px] font-bold py-1 rounded-md transition">45د</button>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5 pt-0.5">
+                <button type="button" id="lessonTimerSoundToggleBtn" onclick="toggleLessonTimerSound()" class="flex-1 bg-indigo-900/90 hover:bg-indigo-800 border border-indigo-600/70 text-[10px] font-bold py-1 px-2 rounded-lg flex items-center justify-center gap-1.5 text-amber-300 transition" title="تفعيل أو كتم صوت نهاية الدقيقة">
+                    <i id="lessonTimerSoundIcon" class="fa-solid fa-volume-high"></i>
+                    <span id="lessonTimerSoundLabel">الصوت مفعل</span>
+                </button>
+                <button type="button" onclick="resetLessonTimer()" class="bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/50 text-[10px] font-bold py-1 px-2.5 rounded-lg transition" title="إعادة ضبط العداد">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <footer class="bg-slate-900 text-slate-400 py-4 text-center text-xs border-t border-slate-800 mt-auto">
         <p>منصة المتابعة اليومية والسلوكية © 2026 | إعداد المعلم: <strong class="text-amber-300">أ/ عبدالعزيز الفيفي</strong> - ثانوية الأمير عبدالمجيد | جميع الحقوق محفوظة</p>
@@ -1027,6 +1109,351 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let floatingBadgeDragged = false;
         let floatingBadgeHasCustomPos = false;
 
+        // ==========================================
+        // متغيرات ومنطق مؤقت الحصة التنازلي المتحرك
+        // ==========================================
+        let lessonTimerTotalSeconds = 45 * 60;
+        let lessonTimerRemainingSeconds = 45 * 60;
+        let lessonTimerInterval = null;
+        let isLessonTimerRunning = false;
+        let isLessonTimerSoundEnabled = true;
+        let lessonAudioCtx = null;
+        let lessonTimerTargetTimeStr = '';
+
+        function computeRemainingSecondsToTargetClock(timeStr) {
+            if (!timeStr || !/^\d{2}:\d{2}$/.test(timeStr)) return null;
+            const [targetH, targetM] = timeStr.split(':').map((n) => parseInt(n, 10));
+            const now = new Date();
+            const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), targetH, targetM, 0, 0);
+
+            // إذا كان الوقت المحدد قد مضى اليوم، نعتبره لليوم التالي
+            if (targetDate.getTime() <= now.getTime()) {
+                targetDate.setDate(targetDate.getDate() + 1);
+            }
+
+            const diffSecs = Math.max(1, Math.floor((targetDate.getTime() - now.getTime()) / 1000));
+            return diffSecs;
+        }
+
+        function setLessonTimerTargetClock(timeStr) {
+            if (!timeStr) return;
+            lessonTimerTargetTimeStr = timeStr;
+            const inputEl = document.getElementById('lessonTimerTargetTimeInput');
+            if (inputEl && inputEl.value !== timeStr) {
+                inputEl.value = timeStr;
+            }
+
+            const diffSecs = computeRemainingSecondsToTargetClock(timeStr);
+            if (diffSecs === null) return;
+
+            if (isLessonTimerRunning) {
+                clearInterval(lessonTimerInterval);
+                lessonTimerInterval = null;
+                isLessonTimerRunning = false;
+            }
+
+            lessonTimerTotalSeconds = diffSecs;
+            lessonTimerRemainingSeconds = diffSecs;
+            const container = document.getElementById('floatingClockBadge');
+            if (container) container.classList.remove('timer-minute-pulse');
+            updateLessonTimerUI();
+            showToast(`تم ضبط نهاية الحصة على الساعة ${timeStr} • اضغط تشغيل للعدّ`, 'info');
+        }
+
+        function ensureLessonAudioContext() {
+            if (!lessonAudioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    lessonAudioCtx = new AudioCtx();
+                }
+            }
+            if (lessonAudioCtx && lessonAudioCtx.state === 'suspended') {
+                lessonAudioCtx.resume().catch(() => {});
+            }
+        }
+
+        function playLessonTimerTone(kind = 'minute') {
+            if (!isLessonTimerSoundEnabled) return;
+            ensureLessonAudioContext();
+            if (!lessonAudioCtx) return;
+
+            try {
+                const now = lessonAudioCtx.currentTime;
+
+                // صوت جرس مدرسة بنغمة مرتفعة ومتكررة عند انتهاء زمن الحصة
+                if (kind === 'finish') {
+                    const bellBursts = 4;
+                    const burstStep = 0.42;
+
+                    for (let b = 0; b < bellBursts; b++) {
+                        const startT = now + b * burstStep;
+                        const bellFreqs = [880, 1318.5, 1760, 2637];
+
+                        bellFreqs.forEach((freq, fIdx) => {
+                            const osc = lessonAudioCtx.createOscillator();
+                            const gain = lessonAudioCtx.createGain();
+
+                            osc.type = fIdx % 2 === 0 ? 'triangle' : 'sine';
+                            osc.frequency.setValueAtTime(freq, startT);
+                            // رنين جرس خفيف متذبذب لرفع الوضوح
+                            osc.frequency.linearRampToValueAtTime(freq * 1.015, startT + 0.08);
+                            osc.frequency.linearRampToValueAtTime(freq * 0.99, startT + 0.18);
+
+                            const peakGain = fIdx === 0 ? 0.34 : (0.22 / (fIdx + 1));
+                            gain.gain.setValueAtTime(0.001, startT);
+                            gain.gain.exponentialRampToValueAtTime(peakGain, startT + 0.015);
+                            gain.gain.exponentialRampToValueAtTime(0.0001, startT + 0.36);
+
+                            osc.connect(gain);
+                            gain.connect(lessonAudioCtx.destination);
+
+                            osc.start(startT);
+                            osc.stop(startT + 0.38);
+                        });
+                    }
+                    return;
+                }
+
+                // تنبيه واضح ومميز فور الوصول إلى الدقيقة الأخيرة (01:00)
+                if (kind === 'last_minute') {
+                    const alertNotes = [
+                        { freq: 783.99, offset: 0.0, dur: 0.16, gain: 0.24 },
+                        { freq: 1046.5, offset: 0.18, dur: 0.16, gain: 0.25 },
+                        { freq: 783.99, offset: 0.38, dur: 0.16, gain: 0.24 },
+                        { freq: 1046.5, offset: 0.56, dur: 0.26, gain: 0.28 }
+                    ];
+
+                    alertNotes.forEach((n) => {
+                        const osc = lessonAudioCtx.createOscillator();
+                        const gain = lessonAudioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(n.freq, now + n.offset);
+
+                        gain.gain.setValueAtTime(0.001, now + n.offset);
+                        gain.gain.exponentialRampToValueAtTime(n.gain, now + n.offset + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
+
+                        osc.connect(gain);
+                        gain.connect(lessonAudioCtx.destination);
+                        osc.start(now + n.offset);
+                        osc.stop(now + n.offset + n.dur + 0.02);
+                    });
+                    return;
+                }
+
+                // تنبيه نهاية كل دقيقة عادية
+                const notes = [659.25, 880];
+                notes.forEach((freq, idx) => {
+                    const osc = lessonAudioCtx.createOscillator();
+                    const gain = lessonAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.28);
+
+                    osc.connect(gain);
+                    gain.connect(lessonAudioCtx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.3);
+                });
+            } catch (err) {
+                console.warn('Timer audio warning:', err);
+            }
+        }
+
+        function triggerTimerPulseEffect(durationMs = 3000) {
+            const container = document.getElementById('floatingClockBadge');
+            if (!container) return;
+            container.classList.add('timer-minute-pulse');
+            setTimeout(() => {
+                if (container && lessonTimerRemainingSeconds > 60) {
+                    container.classList.remove('timer-minute-pulse');
+                }
+            }, durationMs);
+        }
+
+        function updateLessonTimerUI() {
+            const displayEl = document.getElementById('lessonTimerDisplay');
+            const statusTextEl = document.getElementById('lessonTimerStatusText');
+            const pulseDotEl = document.getElementById('lessonTimerPulseDot');
+            const toggleBtn = document.getElementById('lessonTimerToggleBtn');
+            const playIcon = document.getElementById('lessonTimerPlayIcon');
+            const container = document.getElementById('floatingClockBadge');
+
+            if (!displayEl) return;
+
+            const mins = Math.floor(lessonTimerRemainingSeconds / 60);
+            const secs = lessonTimerRemainingSeconds % 60;
+            displayEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            if (isLessonTimerRunning) {
+                playIcon.className = 'fa-solid fa-pause';
+                toggleBtn.className = 'w-7 h-7 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 flex items-center justify-center text-xs shadow transition shrink-0';
+                pulseDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 timer-active-beat';
+
+                if (lessonTimerRemainingSeconds <= 60 && lessonTimerRemainingSeconds > 0) {
+                    statusTextEl.textContent = 'الدقيقة الأخيرة!';
+                    statusTextEl.className = 'text-[9px] font-black text-rose-300';
+                    displayEl.className = 'text-xs font-black text-rose-400 font-mono tracking-wider mt-0.5';
+                    container.classList.add('timer-minute-pulse');
+                } else {
+                    const totalDisplayMins = Math.ceil(lessonTimerRemainingSeconds / 60);
+                    statusTextEl.textContent = lessonTimerTargetTimeStr ? `حتى ${lessonTimerTargetTimeStr}` : `باقي ${totalDisplayMins} د`;
+                    statusTextEl.className = 'text-[9px] font-bold text-emerald-300';
+                    displayEl.className = 'text-xs font-black text-amber-300 font-mono tracking-wider mt-0.5';
+                }
+            } else {
+                playIcon.className = 'fa-solid fa-play';
+                toggleBtn.className = 'w-7 h-7 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-xs shadow transition shrink-0';
+                pulseDotEl.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+
+                if (lessonTimerRemainingSeconds === 0) {
+                    statusTextEl.textContent = 'انتهت الحصة';
+                    statusTextEl.className = 'text-[9px] font-black text-rose-400';
+                    displayEl.className = 'text-xs font-black text-rose-400 font-mono tracking-wider mt-0.5';
+                } else {
+                    statusTextEl.textContent = lessonTimerTargetTimeStr ? `إلى ${lessonTimerTargetTimeStr}` : 'زمن الحصة';
+                    statusTextEl.className = 'text-[9px] font-bold text-slate-300';
+                    displayEl.className = 'text-xs font-black text-amber-300 font-mono tracking-wider mt-0.5';
+                    container.classList.remove('timer-minute-pulse');
+                }
+            }
+        }
+
+        function toggleLessonTimer() {
+            ensureLessonAudioContext();
+
+            if (isLessonTimerRunning) {
+                clearInterval(lessonTimerInterval);
+                lessonTimerInterval = null;
+                isLessonTimerRunning = false;
+                updateLessonTimerUI();
+                showToast('تم إيقاف عدّاد الحصة مؤقتاً', 'info');
+                return;
+            }
+
+            if (lessonTimerTargetTimeStr) {
+                const freshDiff = computeRemainingSecondsToTargetClock(lessonTimerTargetTimeStr);
+                if (freshDiff !== null) {
+                    lessonTimerTotalSeconds = freshDiff;
+                    lessonTimerRemainingSeconds = freshDiff;
+                }
+            } else if (lessonTimerRemainingSeconds <= 0) {
+                lessonTimerRemainingSeconds = lessonTimerTotalSeconds;
+            }
+
+            isLessonTimerRunning = true;
+            updateLessonTimerUI();
+            showToast('بدأ العدّاد التنازلي لزمن الحصة ⏱️', 'success');
+
+            lessonTimerInterval = setInterval(() => {
+                if (lessonTimerRemainingSeconds > 0) {
+                    lessonTimerRemainingSeconds -= 1;
+
+                    if (lessonTimerRemainingSeconds === 0) {
+                        clearInterval(lessonTimerInterval);
+                        lessonTimerInterval = null;
+                        isLessonTimerRunning = false;
+                        updateLessonTimerUI();
+                        triggerTimerPulseEffect(6000);
+                        playLessonTimerTone('finish');
+                        showToast('🔔 انتهى زمن الحصة! دقّ جرس النهاية', 'warning');
+                        return;
+                    }
+
+                    if (lessonTimerRemainingSeconds % 60 === 0) {
+                        const remMins = Math.floor(lessonTimerRemainingSeconds / 60);
+                        triggerTimerPulseEffect(3500);
+                        if (remMins === 1) {
+                            playLessonTimerTone('last_minute');
+                            showToast('🚨 تنبيه: وصلنا إلى الدقيقة الأخيرة من الحصة!', 'warning');
+                        } else {
+                            playLessonTimerTone('minute');
+                            showToast(`🔔 انتهت دقيقة • متبقي ${remMins} دقيقة على نهاية الحصة`, 'info');
+                        }
+                    }
+
+                    updateLessonTimerUI();
+                }
+            }, 1000);
+        }
+
+        function setLessonTimerDuration(minutesVal) {
+            const mins = Math.max(1, Math.min(180, parseInt(minutesVal, 10) || 45));
+            lessonTimerTargetTimeStr = '';
+            const inputEl = document.getElementById('lessonTimerMinutesInput');
+            if (inputEl) inputEl.value = mins;
+
+            if (isLessonTimerRunning) {
+                clearInterval(lessonTimerInterval);
+                lessonTimerInterval = null;
+                isLessonTimerRunning = false;
+            }
+            lessonTimerTotalSeconds = mins * 60;
+            lessonTimerRemainingSeconds = lessonTimerTotalSeconds;
+            const container = document.getElementById('floatingClockBadge');
+            if (container) container.classList.remove('timer-minute-pulse');
+            updateLessonTimerUI();
+        }
+
+        function resetLessonTimer() {
+            if (isLessonTimerRunning) {
+                clearInterval(lessonTimerInterval);
+                lessonTimerInterval = null;
+                isLessonTimerRunning = false;
+            }
+            if (lessonTimerTargetTimeStr) {
+                const freshDiff = computeRemainingSecondsToTargetClock(lessonTimerTargetTimeStr);
+                if (freshDiff !== null) {
+                    lessonTimerTotalSeconds = freshDiff;
+                    lessonTimerRemainingSeconds = freshDiff;
+                }
+            } else {
+                lessonTimerRemainingSeconds = lessonTimerTotalSeconds;
+            }
+            const container = document.getElementById('floatingClockBadge');
+            if (container) container.classList.remove('timer-minute-pulse');
+            updateLessonTimerUI();
+        }
+
+        function toggleLessonTimerSettings() {
+            const panel = document.getElementById('lessonTimerSettingsPanel');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden');
+            if (willOpen && !lessonTimerTargetTimeStr) {
+                const timeInput = document.getElementById('lessonTimerTargetTimeInput');
+                if (timeInput && timeInput.value && !isLessonTimerRunning) {
+                    const previewDiff = computeRemainingSecondsToTargetClock(timeInput.value);
+                    if (previewDiff !== null) {
+                        lessonTimerTargetTimeStr = timeInput.value;
+                        lessonTimerTotalSeconds = previewDiff;
+                        lessonTimerRemainingSeconds = previewDiff;
+                        updateLessonTimerUI();
+                    }
+                }
+            }
+            clampFloatingBadgeToViewport();
+        }
+
+        function toggleLessonTimerSound() {
+            isLessonTimerSoundEnabled = !isLessonTimerSoundEnabled;
+            const iconEl = document.getElementById('lessonTimerSoundIcon');
+            const labelEl = document.getElementById('lessonTimerSoundLabel');
+            if (isLessonTimerSoundEnabled) {
+                ensureLessonAudioContext();
+                playLessonTimerTone('minute');
+                if (iconEl) iconEl.className = 'fa-solid fa-volume-high';
+                if (labelEl) labelEl.textContent = 'الصوت مفعل';
+            } else {
+                if (iconEl) iconEl.className = 'fa-solid fa-volume-xmark text-rose-400';
+                if (labelEl) labelEl.textContent = 'الصوت مكتوم';
+            }
+        }
+        // ==========================================
+
         const selectedDateInput = document.getElementById('selectedDate');
         const studentsGridContainer = document.getElementById('studentsGridContainer');
         const emptyState = document.getElementById('emptyState');
@@ -1038,32 +1465,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         const addQuickStudentBtn = document.getElementById('addQuickStudentBtn');
         const classSelector = document.getElementById('classSelector');
         const modalGroupSelector = document.getElementById('modalGroupSelector');
-
-        // دالة لتوحيد وتطبيع أسماء الفصول لمنع أي اختلاف في المسافات أو الشرطات أو الهمزات أو الأرقام
-        function normalizeGroupName(str) {
-            if (!str) return '';
-            return String(str)
-                .trim()
-                .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ')
-                .replace(/[أإآ]/g, 'ا')
-                .replace(/ة/g, 'ه')
-                .replace(/ى/g, 'ي')
-                .replace(/ـ/g, '')
-                .replace(/[–—−]/g, '-')
-                .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-                .replace(/\s*-\s*/g, '-')
-                .replace(/\s*\/\s*/g, '/')
-                .replace(/\s+/g, ' ')
-                .toLowerCase();
-        }
-
-        // دالة موحدة للتحقق من تطابق فصل الطالب مع الفصل المختار حالياً
-        function isStudentInActiveGroup(studentGroup) {
-            const actNorm = normalizeGroupName(activeGroup);
-            if (!actNorm || actNorm === 'الجميع' || actNorm === 'جميع الفصول') return true;
-            const stNorm = normalizeGroupName(studentGroup);
-            return stNorm === actNorm;
-        }
 
         function handleTopBarDropdownAction(selectElem) {
             const val = selectElem.value;
@@ -1101,9 +1502,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function getStudentNumberMap() {
             const map = {};
-            const groupStudents = students
-                .filter(s => isStudentInActiveGroup(s.group))
-                .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            const groupStudents = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            }).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 
             groupStudents.forEach((s, idx) => {
                 map[s.id] = idx + 1;
@@ -1163,6 +1566,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             let origTop = 0;
 
             badge.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button') || e.target.closest('input')) return;
                 if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
                 isPointerDown = true;
                 floatingBadgeDragged = false;
@@ -1414,6 +1818,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateLiveClock();
             setInterval(updateLiveClock, 1000);
             initDraggableFloatingClock();
+            updateLessonTimerUI();
 
             const urlParams = new URLSearchParams(window.location.search);
             targetStudentId = urlParams.get('student');
@@ -1627,19 +2032,15 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 students = [];
                 snapshot.forEach(doc => {
                     const data = doc.data();
-                    const rawGroup = (data.group || data.class || data.className || groups[0] || 'أول - أول');
                     students.push({
                         id: doc.id,
                         name: (data.name || "طالب بدون اسم").trim(),
                         email: getStudentEmail(data, doc.id),
-                        group: String(rawGroup).trim()
+                        group: (data.group || groups[0] || 'أول - أول').trim()
                     });
                 });
 
                 students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-
-                // تحديث قائمة الفصول تلقائياً لضمان احتوائها على أي فصل مسجل للطلاب
-                updateGroupDropdowns();
 
                 if (cloudStatus) cloudStatus.textContent = "متصل ومزامن";
                 if (cloudIcon) cloudIcon.className = "fa-solid fa-cloud text-emerald-400";
@@ -1652,8 +2053,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
                 fetchAttendanceForDate(currentDate);
                 fetchBehaviorsForDate(currentDate);
-                renderTable();
-                renderSingleDayReport();
                 checkAndRenderPendingCategory();
                 refreshOpenCategoryModalIfActive();
             }, (error) => {
@@ -1781,10 +2180,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 return;
             }
 
-            const studentNormGroup = normalizeGroupName(student.group);
-            const groupPeers = students
-                .filter(s => normalizeGroupName(s.group) === studentNormGroup)
-                .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+            const groupPeers = students.filter(s => s.group === student.group).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
             const studentNum = groupPeers.findIndex(s => s.id === student.id) + 1;
 
             document.getElementById('portalStudentName').textContent = `${studentNum > 0 ? '#' + studentNum + ' - ' : ''}${student.name}`;
@@ -2021,51 +2417,22 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateFloatingClockVisibility();
         }
 
-        // دمج الفصول من قائمة الفصول + أي فصول فعلية مسجلة للطلاب بدون تكرار
-        function getAllUniqueGroups() {
-            const seenNorm = new Set();
-            const merged = [];
-
-            const addIfUnique = (grpName) => {
-                const trimmed = String(grpName || '').trim();
-                if (!trimmed || trimmed === 'الجميع') return;
-                const norm = normalizeGroupName(trimmed);
-                if (!seenNorm.has(norm)) {
-                    seenNorm.add(norm);
-                    merged.push(trimmed);
-                }
-            };
-
-            groups.forEach(addIfUnique);
-            students.forEach(s => addIfUnique(s.group));
-
-            return merged;
-        }
-
         function updateGroupDropdowns() {
-            const allGroups = getAllUniqueGroups();
-            const activeNorm = normalizeGroupName(activeGroup);
-
             classSelector.innerHTML = '<option value="الجميع">جميع الفصول والمجموعات</option>';
-            allGroups.forEach(grp => {
+            groups.forEach(grp => {
                 const opt = document.createElement('option');
                 opt.value = grp;
                 opt.textContent = grp;
-                if (activeNorm !== 'الجميع' && normalizeGroupName(grp) === activeNorm) {
-                    opt.selected = true;
-                    activeGroup = grp;
-                }
+                if (grp.trim() === activeGroup.trim()) opt.selected = true;
                 classSelector.appendChild(opt);
             });
 
             modalGroupSelector.innerHTML = '';
-            allGroups.forEach(grp => {
+            groups.forEach(grp => {
                 const opt = document.createElement('option');
                 opt.value = grp;
                 opt.textContent = grp;
-                if (activeNorm !== 'الجميع' && normalizeGroupName(grp) === activeNorm) {
-                    opt.selected = true;
-                }
+                if (activeGroup !== 'الجميع' && grp.trim() === activeGroup.trim()) opt.selected = true;
                 modalGroupSelector.appendChild(opt);
             });
 
@@ -2073,7 +2440,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function changeActiveGroup(groupName) {
-            activeGroup = String(groupName || 'الجميع').trim();
+            activeGroup = groupName.trim();
             updateShareUrl();
             renderDailyLessonCards();
             renderTable();
@@ -2094,13 +2461,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function openAddModalWithClass() {
             if (isReadOnly) return;
             updateGroupDropdowns();
-            const allGroups = getAllUniqueGroups();
-            if (normalizeGroupName(activeGroup) === 'الجميع') {
-                modalGroupSelector.value = allGroups[0] || '';
+            if (activeGroup === 'الجميع') {
+                modalGroupSelector.value = groups[0] || '';
             } else {
                 modalGroupSelector.value = activeGroup;
             }
-            const activeInGroup = students.filter(s => isStudentInActiveGroup(s.group));
+            const activeInGroup = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
             let textValue = "";
             activeInGroup.forEach(s => {
                 textValue += `${s.name}\n${s.email}\n`;
@@ -2111,11 +2481,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         async function deleteCurrentClassData() {
-            if (normalizeGroupName(activeGroup) === 'الجميع') {
+            if (activeGroup === 'الجميع') {
                 showToast('يرجى تحديد فصل معين للحذف', 'warning');
                 return;
             }
-            const activeStudents = students.filter(s => isStudentInActiveGroup(s.group));
+            const activeStudents = students.filter(s => s.group.trim() === activeGroup.trim());
             if (activeStudents.length === 0) {
                 showToast('لا توجد طلاب في هذا الفصل للحذف', 'warning');
                 return;
@@ -2142,13 +2512,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const newName = input.value.trim();
             if (!newName) return;
 
-            const allGroups = getAllUniqueGroups();
-            if (allGroups.some(g => normalizeGroupName(g) === normalizeGroupName(newName))) {
+            if (groups.includes(newName)) {
                 showToast('هذا الفصل موجود بالفعل', 'warning');
                 return;
             }
 
-            groups = [...allGroups, newName];
+            groups.push(newName);
             input.value = '';
 
             try {
@@ -2162,25 +2531,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         async function deleteGroup(groupName) {
-            const allGroups = getAllUniqueGroups();
-            if (allGroups.length <= 1) {
+            if (groups.length <= 1) {
                 showToast('يجب الاحتفاظ بفصل واحد على الأقل', 'warning');
                 return;
             }
 
             if (!confirm(`هل أنت متأكد من حذف ${groupName}؟`)) return;
 
-            const targetNorm = normalizeGroupName(groupName);
-            groups = allGroups.filter(g => normalizeGroupName(g) !== targetNorm);
-            if (normalizeGroupName(activeGroup) === targetNorm) activeGroup = 'الجميع';
+            groups = groups.filter(g => g !== groupName);
+            if (activeGroup === groupName) activeGroup = 'الجميع';
 
             try {
                 await db.collection("attendance_groups").doc("list").set({ groups: groups });
                 showToast('تم حذف الفصل بنجاح', 'info');
                 updateGroupDropdowns();
                 renderDailyLessonCards();
-                renderTable();
-                renderSingleDayReport();
             } catch (err) {
                 console.error("Group deletion error:", err);
                 showToast('حدث خطأ أثناء الحذف', 'warning');
@@ -2192,21 +2557,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
 
             const trimmedNewName = newName.trim();
-            const oldNorm = normalizeGroupName(oldName);
-            const newNorm = normalizeGroupName(trimmedNewName);
-            const allGroups = getAllUniqueGroups();
-
-            if (oldNorm !== newNorm && allGroups.some(g => normalizeGroupName(g) === newNorm)) {
+            if (groups.includes(trimmedNewName)) {
                 showToast('يوجد فصل بنفس هذا الاسم بالفعل', 'warning');
                 return;
             }
 
-            groups = allGroups.map(g => normalizeGroupName(g) === oldNorm ? trimmedNewName : g);
-            if (normalizeGroupName(activeGroup) === oldNorm) activeGroup = trimmedNewName;
+            groups = groups.map(g => g === oldName ? trimmedNewName : g);
+            if (activeGroup === oldName) activeGroup = trimmedNewName;
 
             try {
                 await db.collection("attendance_groups").doc("list").set({ groups: groups });
-                const studentsToUpdate = students.filter(s => normalizeGroupName(s.group) === oldNorm);
+                const studentsToUpdate = students.filter(s => s.group === oldName);
                 if (studentsToUpdate.length > 0) {
                     const batch = db.batch();
                     studentsToUpdate.forEach(student => {
@@ -2230,10 +2591,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!container) return;
             container.innerHTML = '';
 
-            const allGroups = getAllUniqueGroups();
-            allGroups.forEach(grp => {
-                const grpNorm = normalizeGroupName(grp);
-                const count = students.filter(s => normalizeGroupName(s.group) === grpNorm).length;
+            groups.forEach(grp => {
+                const count = students.filter(s => s.group === grp).length;
                 const li = document.createElement('li');
                 li.className = 'flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs font-bold';
                 
@@ -2316,7 +2675,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const dayRecords = allAttendanceRecords[targetDate] || {};
 
             const activeStudents = students.filter(s => {
-                if (!isStudentInActiveGroup(s.group)) return false;
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                const matchesGroup = (actGroup === 'الجميع' || sGroup === actGroup);
+                if (!matchesGroup) return false;
 
                 if (allowAbsent) return true;
 
@@ -2465,7 +2827,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             let pCount = 0, aCount = 0, lCount = 0, oCount = 0;
 
-            const filteredForReport = students.filter(s => isStudentInActiveGroup(s.group));
+            const filteredForReport = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
 
             filteredForReport.forEach(s => {
                 const recordObj = dayRecords[s.id];
@@ -2537,7 +2903,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function exportCurrentModalCSV() {
             const targetDate = currentDate;
-            const filteredStudents = students.filter(s => isStudentInActiveGroup(s.group));
+            const filteredStudents = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
 
             let csvContent = "\uFEFF";
             let rowSeq = 0;
@@ -2762,7 +3132,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             title.textContent = typeTitle;
             subtitle.textContent = `اليوم: ${dayName} | التاريخ: ${targetDate} | الفصل: ${activeGroup} (إعداد: أ/ عبدالعزيز الفيفي)`;
 
-            const filteredStudents = students.filter(s => isStudentInActiveGroup(s.group));
+            const filteredStudents = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
 
             if (categoryType === 'high_absent') {
                 filteredStudents.forEach((student) => {
@@ -2972,9 +3346,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const numMap = getStudentNumberMap();
 
             const filteredStudents = students.filter(s => {
-                const matchesGroup = isStudentInActiveGroup(s.group);
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                const matchesGroup = (actGroup === 'الجميع' || sGroup === actGroup);
                 const stNumStr = String(numMap[s.id] || '');
-                const matchesSearch = !searchTerm || s.name.toLowerCase().includes(searchTerm) || s.email.toLowerCase().includes(searchTerm) || stNumStr === searchTerm;
+                const matchesSearch = s.name.toLowerCase().includes(searchTerm) || s.email.toLowerCase().includes(searchTerm) || stNumStr === searchTerm;
                 return matchesGroup && matchesSearch;
             });
 
@@ -3201,14 +3577,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const groupSelect = document.getElementById('editStudentGroupSelect');
             groupSelect.innerHTML = '';
-            const allGroups = getAllUniqueGroups();
-            const studentNorm = normalizeGroupName(student.group);
-            const availableGroups = allGroups.some(g => normalizeGroupName(g) === studentNorm) ? allGroups : [student.group, ...allGroups];
+            const availableGroups = groups.includes(student.group) ? groups : [student.group, ...groups];
             availableGroups.forEach(grp => {
                 const opt = document.createElement('option');
                 opt.value = grp;
                 opt.textContent = grp;
-                if (normalizeGroupName(grp) === studentNorm) opt.selected = true;
+                if (grp.trim() === student.group.trim()) opt.selected = true;
                 groupSelect.appendChild(opt);
             });
 
@@ -3240,15 +3614,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 return;
             }
 
-            const newGroupNorm = normalizeGroupName(newGroup);
-            const isDuplicate = students.some(s => s.id !== currentEditingStudentId && s.name === newName && normalizeGroupName(s.group) === newGroupNorm);
+            const isDuplicate = students.some(s => s.id !== currentEditingStudentId && s.name === newName && s.group.trim() === newGroup);
             if (isDuplicate) {
                 showToast('يوجد طالب بنفس هذا الاسم في الفصل المختار بالفعل', 'warning');
                 return;
             }
 
             try {
-                const groupChanged = normalizeGroupName(student.group) !== newGroupNorm;
+                const groupChanged = student.group.trim() !== newGroup;
                 await db.collection("attendance_students").doc(currentEditingStudentId).update({
                     name: newName,
                     group: newGroup
@@ -3449,7 +3822,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function updateStats() {
             if (isStudentPortal || isUnifiedStudentLogin) return;
-            const activeStudents = students.filter(s => isStudentInActiveGroup(s.group));
+            const activeStudents = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
 
             const totalEl = document.getElementById('statTotal');
             if (totalEl) totalEl.textContent = activeStudents.length;
@@ -3486,10 +3863,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     return;
                 }
 
-                const allGroups = getAllUniqueGroups();
-                const targetGroup = normalizeGroupName(activeGroup) === 'الجميع' ? (allGroups[0] || 'عام') : activeGroup;
-                const targetGroupNorm = normalizeGroupName(targetGroup);
-                if (students.some(s => s.name === name && normalizeGroupName(s.group) === targetGroupNorm)) {
+                const targetGroup = activeGroup === 'الجميع' ? (groups[0] || 'عام') : activeGroup;
+                if (students.some(s => s.name === name && s.group.trim() === targetGroup.trim())) {
                     showToast('الطالب موجود مسبقاً في هذا الفصل', 'warning');
                     quickStudentInput.value = '';
                     return;
@@ -3528,7 +3903,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (isReadOnly) return;
                 const rawText = bulkNamesInput.value.trim();
                 const selectedGroup = modalGroupSelector.value.trim();
-                const selectedGroupNorm = normalizeGroupName(selectedGroup);
                 const lines = rawText ? rawText.split('\n').map(line => line.trim()).filter(line => line.length > 0) : [];
 
                 if (!selectedGroup) {
@@ -3558,7 +3932,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         }
 
                         if (name) {
-                            const exists = students.some(s => s.name === name && normalizeGroupName(s.group) === selectedGroupNorm);
+                            const exists = students.some(s => s.name === name && s.group.trim() === selectedGroup);
                             if (!exists) {
                                 const newDocRef = db.collection("attendance_students").doc();
                                 batch.set(newDocRef, {
@@ -3583,7 +3957,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function exportToCSV() {
             const numMap = getStudentNumberMap();
-            const activeStudents = students.filter(s => isStudentInActiveGroup(s.group));
+            const activeStudents = students.filter(s => {
+                const sGroup = (s.group || '').trim();
+                const actGroup = activeGroup.trim();
+                return actGroup === 'الجميع' || sGroup === actGroup;
+            });
 
             if (activeStudents.length === 0) {
                 showToast('لا توجد بيانات للتصدير!', 'warning');
@@ -3650,6 +4028,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 toastIcon.className = 'fa-solid fa-cloud-arrow-up text-indigo-400';
             } else if (type === 'warning') {
                 toastIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+            } else if (type === 'info') {
+                toastIcon.className = 'fa-solid fa-bell text-sky-400';
             } else {
                 toastIcon.className = 'fa-solid fa-circle-check text-emerald-400';
             }
