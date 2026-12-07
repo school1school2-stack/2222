@@ -2502,7 +2502,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const previousTarget = targetStudentId;
             validStudents.forEach((student, index) => {
                 targetStudentId = student.id;
-                renderStudentPortalView();
+                renderStudentPortalView(student.id);
                 const card = document.createElement('section');
                 card.className = 'bg-white rounded-2xl shadow-lg border border-slate-200 p-3 sm:p-5';
                 card.innerHTML = portal.innerHTML;
@@ -2575,8 +2575,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             } catch(e) { console.error('Save referral reply:',e); showToast('تعذر حفظ الرد. تحقق من اتصال وصلاحيات قاعدة البيانات','warning'); }
         }
 
-        function renderStudentPortalView() {
-            const student = students.find(s => s.id === targetStudentId);
+        function renderStudentPortalView(studentIdOverride = null) {
+            // التقرير متعدد الطلاب يمرر UID صريحاً لكل بطاقة؛ لا نعتمد على المتغير العام.
+            const reportStudentId = studentIdOverride !== null ? String(studentIdOverride) : String(targetStudentId || '');
+            const student = students.find(s => String(s.id) === reportStudentId);
             if (!student) {
                 document.getElementById('portalStudentName').textContent = "عذراً، الطالب غير موجود أو تم حذفه";
                 return;
@@ -2600,7 +2602,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             sortedDates.forEach(date => {
                 const dayRecords = allAttendanceRecords[date] || {};
-                const recordObj = dayRecords[targetStudentId];
+                const recordObj = dayRecords[reportStudentId];
                 if (recordObj) {
                     const st = typeof recordObj === 'object' && recordObj !== null ? recordObj.status : recordObj;
                     if (st === 'present') present++;
@@ -2611,7 +2613,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             });
 
             sortedBehaviorDates.forEach(date => {
-                const dayBehaviorsList = (allBehaviorsRecords[date] || {})[targetStudentId] || [];
+                const dayBehaviorsList = (allBehaviorsRecords[date] || {})[reportStudentId] || [];
                 dayBehaviorsList.forEach((item, itemIdx) => {
                     hasBehaviors = true;
                     totalBehaviorScore += Number(item.score || 0);
@@ -2648,7 +2650,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                                 ${item.score > 0 ? '+' + item.score : (item.score < 0 ? item.score : 'ملاحظة خطية')}
                             </span>
                             ${!isReadOnly ? `
-                            <button onclick="removeBehaviorLogFromDate('${targetStudentId}', '${date}', ${itemIdx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="حذف هذا السجل نهائياً">
+                            <button onclick="removeBehaviorLogFromDate('${reportStudentId}', '${date}', ${itemIdx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="حذف هذا السجل نهائياً">
                                 <i class="fa-solid fa-trash-can"></i> حذف
                             </button>` : ''}
                         </div>
