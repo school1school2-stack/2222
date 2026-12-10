@@ -208,6 +208,10 @@
                 <button id="myTimetableBtn" onclick="openMyTimetableModal()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-emerald-500 shadow-sm" title="عرض وتعديل جدولي والتوقيت الصيفي والشتوي">
                     <i class="fa-solid fa-calendar-days text-amber-300"></i> جدولي
                 </button>
+                <div id="timetableNowBadge" class="bg-slate-800/90 border border-slate-600 text-white px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm min-h-[34px]" title="الحالة الحالية حسب جدول الحصص" aria-live="polite">
+                    <i id="timetableNowIcon" class="fa-solid fa-clock text-amber-300 text-xs"></i>
+                    <span id="timetableNowText" class="text-[11px] font-black whitespace-nowrap">جارٍ تحديد الحصة...</span>
+                </div>
 
             </div>
         </div>
@@ -1813,15 +1817,26 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
         function updateTimetableLiveStatus(now = new Date()) {
             const el = document.getElementById('floatingTimetableStatus');
-            if (!el) return;
+            const badge = document.getElementById('timetableNowBadge');
+            const badgeText = document.getElementById('timetableNowText');
+            const badgeIcon = document.getElementById('timetableNowIcon');
+            const setBadge = (text, state = 'neutral', icon = 'fa-clock') => {
+                if (badgeText) badgeText.textContent = text;
+                if (badgeIcon) badgeIcon.className = `fa-solid ${icon} text-xs ${state === 'active' ? 'text-emerald-300' : state === 'break' ? 'text-amber-300' : state === 'next' ? 'text-sky-300' : 'text-slate-300'}`;
+                if (badge) badge.className = `border px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm min-h-[34px] ${state === 'active' ? 'bg-emerald-950/90 border-emerald-500 text-white' : state === 'break' ? 'bg-amber-950/90 border-amber-500 text-white' : state === 'next' ? 'bg-sky-950/90 border-sky-500 text-white' : 'bg-slate-800/90 border-slate-600 text-white'}`;
+            };
             if (!timetableLoaded) {
-                el.textContent = 'جارٍ تحميل جدول الحصص...';
+                if (el) el.textContent = 'جارٍ تحميل جدول الحصص...';
+                setBadge('تحميل الجدول...', 'neutral', 'fa-hourglass-half');
                 return;
             }
             const dayIndex = now.getDay(); // الأحد = 0
             if (dayIndex > 4) {
-                el.textContent = 'لا توجد حصص اليوم';
-                el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+                if (el) {
+                    el.textContent = 'لا توجد حصص اليوم';
+                    el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+                }
+                setBadge('لا توجد حصص اليوم', 'neutral', 'fa-calendar-check');
                 lastTimetableAlertKey = '';
                 return;
             }
@@ -1832,13 +1847,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 start: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.start) : p.start),
                 end: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.end) : p.end),
                 subject: myTimetableData.subjects?.[dayName]?.[i] || ''
-            })).filter(p => p.start !== null && p.end !== null && p.end > p.start);
+            })).filter(p => p.start !== null && p.end !== null && p.end > p.start).sort((a,b) => a.start-b.start);
 
             const active = periods.find(p => currentMinutes >= p.start && currentMinutes < p.end);
             if (active) {
                 const remaining = Math.ceil((active.end - currentMinutes) * 60);
-                el.textContent = `🟢 الحصة ${active.number}${active.subject ? ' • ' + active.subject : ''} | تنتهي بعد ${formatCountdown(remaining)}`;
-                el.className = 'text-[10px] font-black text-emerald-200 mt-1 max-w-[220px] leading-relaxed';
+                const lessonLabel = `الحصة ${active.number} قائمة${active.subject ? ` • ${active.subject}` : ''}`;
+                if (el) {
+                    el.textContent = `🟢 الحصة ${active.number}${active.subject ? ' • ' + active.subject : ''} | تنتهي بعد ${formatCountdown(remaining)}`;
+                    el.className = 'text-[10px] font-black text-emerald-200 mt-1 max-w-[220px] leading-relaxed';
+                }
+                setBadge(lessonLabel, 'active', 'fa-book-open');
                 const alertKey = `${now.toDateString()}-start-${active.number}`;
                 if (lastTimetableAlertKey !== alertKey) {
                     if (lastTimetableAlertKey) showToast(`بدأت الحصة ${active.number}${active.subject ? ' — ' + active.subject : ''}`, 'success');
@@ -1846,17 +1865,37 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 }
                 return;
             }
-            const next = periods.find(p => p.start > currentMinutes);
+
+            const nextIndex = periods.findIndex(p => p.start > currentMinutes);
+            const next = nextIndex >= 0 ? periods[nextIndex] : null;
+            const previous = next ? periods[nextIndex - 1] : periods[periods.length - 1];
+            if (next && previous && currentMinutes >= previous.end && currentMinutes < next.start) {
+                const remaining = Math.ceil((next.start - currentMinutes) * 60);
+                const isBreak = previous.number === 3 && next.number === 4;
+                const gapLabel = isBreak ? 'الفسحة' : 'استراحة بين الحصص';
+                if (el) {
+                    el.textContent = `☕ ${gapLabel} | تبدأ الحصة ${next.number} بعد ${formatCountdown(remaining)}`;
+                    el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
+                }
+                setBadge(isBreak ? `الفسحة • التالية ${next.number}` : `استراحة • التالية ${next.number}`, 'break', 'fa-mug-hot');
+                lastTimetableAlertKey = `${now.toDateString()}-gap-${next.number}`;
+                return;
+            }
             if (next) {
                 const remaining = Math.ceil((next.start - currentMinutes) * 60);
-                el.textContent = `⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`;
-                el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
+                if (el) {
+                    el.textContent = `⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`;
+                    el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
+                }
+                setBadge(`القادمة: الحصة ${next.number}`, 'next', 'fa-hourglass-start');
                 lastTimetableAlertKey = `${now.toDateString()}-before-${next.number}`;
                 return;
             }
-            const last = periods[periods.length - 1];
-            el.textContent = last && currentMinutes >= last.end ? 'اكتملت حصص اليوم ✓' : 'لا توجد حصة مجدولة الآن';
-            el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+            if (el) {
+                el.textContent = previous && currentMinutes >= previous.end ? 'اكتملت حصص اليوم ✓' : 'لا توجد حصة مجدولة الآن';
+                el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+            }
+            setBadge('انتهت حصص اليوم', 'neutral', 'fa-calendar-check');
             lastTimetableAlertKey = '';
         }
 
