@@ -1802,7 +1802,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateTimetableLiveStatus(now);
         }
 
-        // عدّاد الجدول التلقائي المرتبط بالساعة العائمة.
+        // تدوير رسائل تنبيه الجدول تلقائياً دون إعادة ضبط المؤقت كل ثانية.
+        let timetableBadgeRotationTimer = null;
+        let timetableBadgeRotationItems = [];
+        let timetableBadgeRotationIndex = 0;
+        let timetableBadgeRotationKey = '';
         let lastTimetableAlertKey = '';
         function timetableTimeToMinutes(value) {
             if (value === null || value === undefined) return null;
@@ -1830,11 +1834,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const badge = document.getElementById('timetableNowBadge');
             const badgeText = document.getElementById('timetableNowText');
             const badgeIcon = document.getElementById('timetableNowIcon');
-            const setBadge = (text, state = 'neutral', icon = 'fa-clock') => {
-                if (badgeText) badgeText.textContent = text;
+            const setBadge = (text, state = 'neutral', icon = 'fa-clock', rotationItems = null, rotationKey = '') => {
                 const modalStatus = document.getElementById('timetableModalLiveStatus');
+                const paintText = value => {
+                    if (badgeText) badgeText.textContent = value;
+                    if (modalStatus) modalStatus.textContent = value;
+                };
                 if (modalStatus) {
-                    modalStatus.textContent = text;
                     modalStatus.className = `rounded-xl border px-4 py-3 text-center text-sm font-black ${
                         state === 'active' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' :
                         state === 'break' ? 'bg-amber-50 border-amber-200 text-amber-900' :
@@ -1844,6 +1850,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 }
                 if (badgeIcon) badgeIcon.className = `fa-solid ${icon} text-xs ${state === 'active' ? 'text-emerald-300' : state === 'break' ? 'text-amber-300' : state === 'next' ? 'text-sky-300' : 'text-slate-300'}`;
                 if (badge) badge.className = `border px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm min-h-[34px] ${state === 'active' ? 'bg-emerald-950/90 border-emerald-500 text-white' : state === 'break' ? 'bg-amber-950/90 border-amber-500 text-white' : state === 'next' ? 'bg-sky-950/90 border-sky-500 text-white' : 'bg-slate-800/90 border-slate-600 text-white'}`;
+
+                const items = Array.isArray(rotationItems) ? rotationItems.filter(Boolean) : [];
+                if (items.length > 1) {
+                    timetableBadgeRotationItems = items; // تتحدث العدادات كل ثانية مع تحديث الساعة.
+                    if (timetableBadgeRotationKey !== rotationKey) {
+                        timetableBadgeRotationKey = rotationKey;
+                        timetableBadgeRotationIndex = 0;
+                        paintText(timetableBadgeRotationItems[0]);
+                        if (timetableBadgeRotationTimer) clearInterval(timetableBadgeRotationTimer);
+                        timetableBadgeRotationTimer = setInterval(() => {
+                            if (!timetableBadgeRotationItems.length) return;
+                            timetableBadgeRotationIndex = (timetableBadgeRotationIndex + 1) % timetableBadgeRotationItems.length;
+                            paintText(timetableBadgeRotationItems[timetableBadgeRotationIndex]);
+                        }, 3500);
+                    } else {
+                        paintText(timetableBadgeRotationItems[timetableBadgeRotationIndex] || text);
+                    }
+                } else {
+                    timetableBadgeRotationKey = '';
+                    timetableBadgeRotationItems = [];
+                    timetableBadgeRotationIndex = 0;
+                    if (timetableBadgeRotationTimer) { clearInterval(timetableBadgeRotationTimer); timetableBadgeRotationTimer = null; }
+                    paintText(text);
+                }
             };
             const setFloating = (text, color = 'text-slate-300') => {
                 if (!el) return;
@@ -1883,7 +1913,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const remaining = Math.ceil((active.end - currentMinutes) * 60);
                 const subject = active.subject ? ` • ${active.subject}` : '';
                 setFloating(`🟢 الحصة ${active.number}${subject} | تنتهي بعد ${formatCountdown(remaining)}`, 'text-emerald-200');
-                setBadge(`الحصة ${active.number} قائمة${subject}`, 'active', 'fa-book-open');
+                const followingPeriod = periods.find(p => p.start >= active.end);
+                const activeMessages = [
+                    `الحصة الحالية: الحصة ${active.number}${subject}`,
+                    `باقي ${formatCountdown(remaining)} وتنتهي الحصة ${active.number}`,
+                    ...(followingPeriod ? [`الحصة القادمة: الحصة ${followingPeriod.number}`] : [])
+                ];
+                setBadge(activeMessages[0], 'active', 'fa-book-open', activeMessages, `${now.toDateString()}-active-${active.number}`);
                 const alertKey = `${now.toDateString()}-start-${active.number}`;
                 if (lastTimetableAlertKey !== alertKey) {
                     if (lastTimetableAlertKey) showToast(`بدأت الحصة ${active.number}${active.subject ? ' — ' + active.subject : ''}`, 'success');
@@ -1900,7 +1936,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     const isBreak = previous.number === 3 && nextPeriod.number === 4;
                     const gapLabel = isBreak ? 'الفسحة الآن' : 'استراحة بين الحصص';
                     setFloating(`☕ ${gapLabel} | تبدأ الحصة ${nextPeriod.number} بعد ${formatCountdown(remaining)}`, 'text-amber-200');
-                    setBadge(isBreak ? `الفسحة الآن • التالية ${nextPeriod.number}` : `استراحة • التالية ${nextPeriod.number}`, 'break', 'fa-mug-hot');
+                    const gapMessages = [
+                        isBreak ? 'الفسحة الآن' : 'استراحة بين الحصص',
+                        `باقي ${formatCountdown(remaining)} وتنتهي ${isBreak ? 'الفسحة' : 'الاستراحة'}`,
+                        `الحصة القادمة: الحصة ${nextPeriod.number}`
+                    ];
+                    setBadge(gapMessages[0], 'break', 'fa-mug-hot', gapMessages, `${now.toDateString()}-gap-${nextPeriod.number}`);
                     lastTimetableAlertKey = `${now.toDateString()}-gap-${nextPeriod.number}`;
                     return;
                 }
@@ -1910,7 +1951,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (next) {
                 const remaining = Math.ceil((next.start - currentMinutes) * 60);
                 setFloating(`⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`, 'text-amber-200');
-                setBadge(`القادمة: الحصة ${next.number}`, 'next', 'fa-hourglass-start');
+                const beforeMessages = [
+                    `الحصة القادمة: الحصة ${next.number}`,
+                    `تبدأ الحصة ${next.number} بعد ${formatCountdown(remaining)}`
+                ];
+                setBadge(beforeMessages[0], 'next', 'fa-hourglass-start', beforeMessages, `${now.toDateString()}-before-${next.number}`);
                 lastTimetableAlertKey = `${now.toDateString()}-before-${next.number}`;
                 return;
             }
