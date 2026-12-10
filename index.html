@@ -2486,6 +2486,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function setTimetableMode(mode) {
             myTimetableData.mode = mode === 'summer' ? 'summer' : 'winter';
             renderMyTimetableEditor();
+            updateTimetableLiveStatus(new Date());
         }
 
         function renderMyTimetableEditor() {
@@ -2519,7 +2520,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
               <td class="p-2 text-amber-800 font-bold">${formatTimetableTime(timeMinusThirty(myTimetableData.periods[2].end))}</td>
               <td class="p-2 text-amber-800 font-bold">25 دقيقة</td>
             </tr>`;
-            subjectsHost.innerHTML = timetableDays.map((day,dayIndex) => `
+            subjectsHost.innerHTML = `
+              <div class="rounded-xl px-3 py-2 text-center text-xs font-black ${mode === 'summer' ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-indigo-50 text-indigo-900 border border-indigo-100'}">
+                ${mode === 'summer' ? '☀️ الجدول معروض بالتوقيت الصيفي (قبل الشتوي بـ 30 دقيقة)' : '❄️ الجدول معروض بالتوقيت الشتوي'}
+              </div>` + timetableDays.map((day,dayIndex) => `
               <div class="border border-teal-100 rounded-2xl overflow-hidden bg-white shadow-sm">
                 <div class="px-3 py-2.5 font-black text-indigo-950 flex items-center gap-2" style="background:${['#eaf4ff','#eaf8f2','#fff5e8','#f3efff','#fff0f3'][dayIndex]}">
                   <span class="w-7 h-7 rounded-lg bg-white/80 flex items-center justify-center text-teal-700 text-xs"><i class="fa-regular fa-calendar"></i></span>${day}
