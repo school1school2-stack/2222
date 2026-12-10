@@ -205,6 +205,10 @@
                 <button id="manageGroupsBtn" onclick="openManageGroupsModal()" class="bg-indigo-800 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-indigo-700 shadow-sm" title="إدارة الفصول والمجموعات">
                     <i class="fa-solid fa-folder-plus text-amber-300"></i> الفصول
                 </button>
+                <button id="myTimetableBtn" onclick="openMyTimetableModal()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-emerald-500 shadow-sm" title="عرض وتعديل جدولي والتوقيت الصيفي والشتوي">
+                    <i class="fa-solid fa-calendar-days text-amber-300"></i> جدولي
+                </button>
+
             </div>
         </div>
     </header>
@@ -689,6 +693,50 @@
     <button id="showFloatingClockBtn" type="button" onclick="showFloatingClockBadge()" class="hidden fixed bottom-5 right-5 z-[65] bg-indigo-950 text-amber-300 border border-amber-300/50 rounded-xl px-3 py-2 shadow-xl text-xs font-black hover:bg-indigo-800 transition" title="إظهار الساعة والمؤقت">
         <i class="fa-regular fa-clock ml-1"></i> إظهار الساعة
     </button>
+
+
+    <!-- نافذة الجدول الدراسي والتوقيت الصيفي والشتوي -->
+    <div id="myTimetableModal" class="hidden fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl mx-auto my-2 sm:my-5 overflow-hidden">
+        <div class="bg-gradient-to-l from-indigo-950 via-indigo-900 to-teal-800 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 text-xl"><i class="fa-solid fa-calendar-days"></i></div>
+            <div><h3 class="text-lg sm:text-xl font-black">جدولي الدراسي</h3><p class="text-xs text-indigo-100 mt-1">الجدول الأسبوعي ومواعيد الحصص الصيفية والشتوية</p></div>
+          </div>
+          <button onclick="closeMyTimetableModal()" class="text-white hover:text-amber-300 text-2xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-3 sm:p-5 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div><div class="font-black text-indigo-950">التوقيت المعروض</div><div id="timetableModeHint" class="text-xs text-slate-500 mt-1">اختر التوقيت الصيفي أو الشتوي</div></div>
+            <div class="flex gap-2">
+              <button id="winterModeBtn" onclick="setTimetableMode('winter')" class="px-4 py-2 rounded-xl text-xs font-black bg-indigo-700 text-white">❄️ الشتوي</button>
+              <button id="summerModeBtn" onclick="setTimetableMode('summer')" class="px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700">☀️ الصيفي</button>
+            </div>
+          </div>
+          <section class="space-y-2">
+            <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-black text-slate-900"><i class="fa-regular fa-clock text-indigo-600 ml-1"></i> مواعيد الحصص</h4><span class="text-[11px] text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2 py-1">الصيفي = الشتوي ناقص 30 دقيقة</span></div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full min-w-[560px] text-sm text-center">
+                <thead class="bg-indigo-950 text-white"><tr><th class="p-2">الحصة</th><th class="p-2">بداية الشتوي</th><th class="p-2">نهاية الشتوي</th><th class="p-2">بداية الصيفي</th><th class="p-2">نهاية الصيفي</th></tr></thead>
+                <tbody id="timetablePeriodsEditor"></tbody>
+              </table>
+            </div>
+            <p class="text-[11px] text-slate-500">عدّل أوقات الشتوي، وسيُحدّث النظام أوقات الصيفي تلقائيًا بطرح 30 دقيقة من البداية والنهاية.</p>
+          </section>
+          <section class="space-y-2">
+            <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> موادي حسب أيام الأسبوع</h4><span class="text-[11px] text-slate-500">اكتب المادة في خانة الحصة المناسبة</span></div>
+            <div id="weeklySubjectsEditor" class="space-y-3"></div>
+          </section>
+          <div class="flex flex-wrap justify-between items-center gap-2 border-t border-slate-200 pt-4">
+            <span id="timetableSaveStatus" class="text-xs text-slate-500">تُحفظ الإعدادات في السحابة</span>
+            <div class="flex gap-2 mr-auto">
+              <button onclick="closeMyTimetableModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">إغلاق</button>
+              <button id="saveMyTimetableBtn" onclick="saveMyTimetable()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow"><i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ الجدول</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <footer class="bg-slate-900 text-slate-400 py-4 text-center text-xs border-t border-slate-800 mt-auto">
         <p>منصة المتابعة اليومية والسلوكية © 2026 | إعداد المعلم: <strong class="text-amber-300">أ/ عبدالعزيز الفيفي</strong> - ثانوية الأمير عبدالمجيد | جميع الحقوق محفوظة</p>
@@ -2299,7 +2347,165 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
         }
 
+
+        // ==========================================
+        // جدولي الدراسي: جدول أسبوعي + توقيت صيفي/شتوي
+        // ==========================================
+        const timetableDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+        const defaultWinterPeriods = [
+            ['07:00','07:50'], ['07:50','08:40'], ['08:40','09:30'],
+            ['09:55','10:45'], ['10:45','11:35'], ['11:35','12:25'], ['12:25','13:15']
+        ];
+        let myTimetableData = {
+            mode: 'winter',
+            periods: defaultWinterPeriods.map(([start,end]) => ({start,end})),
+            subjects: Object.fromEntries(timetableDays.map(day => [day, Array(7).fill('')]))
+        };
+        let timetableLoaded = false;
+
+        function normalizeMyTimetable(data) {
+            const base = {
+                mode: data?.mode === 'summer' ? 'summer' : 'winter',
+                periods: defaultWinterPeriods.map(([start,end],i) => ({
+                    start: data?.periods?.[i]?.start || start,
+                    end: data?.periods?.[i]?.end || end
+                })),
+                subjects: {}
+            };
+            timetableDays.forEach(day => {
+                const arr = Array.isArray(data?.subjects?.[day]) ? data.subjects[day] : [];
+                base.subjects[day] = Array.from({length:7}, (_,i) => String(arr[i] || ''));
+            });
+            return base;
+        }
+
+        function timeMinusThirty(value) {
+            if (!/^\d{2}:\d{2}$/.test(value || '')) return '';
+            const [h,m] = value.split(':').map(Number);
+            let total = (h * 60 + m - 30 + 1440) % 1440;
+            return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+        }
+
+        function formatTimetableTime(value) {
+            if (!value) return '—';
+            const [h,m] = value.split(':').map(Number);
+            const suffix = h < 12 ? 'ص' : 'م';
+            const hour = h % 12 || 12;
+            return `${hour}:${String(m).padStart(2,'0')} ${suffix}`;
+        }
+
+        function openMyTimetableModal() {
+            if (isReadOnly || isStudentPortal) {
+                showToast('الجدول متاح للعرض فقط في وضع القراءة', 'info');
+            }
+            renderMyTimetableEditor();
+            document.getElementById('myTimetableModal')?.classList.remove('hidden');
+            updateFloatingClockVisibility();
+        }
+
+        function closeMyTimetableModal() {
+            document.getElementById('myTimetableModal')?.classList.add('hidden');
+            updateFloatingClockVisibility();
+        }
+
+        function setTimetableMode(mode) {
+            myTimetableData.mode = mode === 'summer' ? 'summer' : 'winter';
+            renderMyTimetableEditor();
+        }
+
+        function renderMyTimetableEditor() {
+            const periodsHost = document.getElementById('timetablePeriodsEditor');
+            const subjectsHost = document.getElementById('weeklySubjectsEditor');
+            if (!periodsHost || !subjectsHost) return;
+            const mode = myTimetableData.mode;
+            document.getElementById('winterModeBtn').className = mode === 'winter'
+                ? 'px-4 py-2 rounded-xl text-xs font-black bg-indigo-700 text-white'
+                : 'px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700';
+            document.getElementById('summerModeBtn').className = mode === 'summer'
+                ? 'px-4 py-2 rounded-xl text-xs font-black bg-amber-400 text-indigo-950'
+                : 'px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700';
+            document.getElementById('timetableModeHint').textContent = mode === 'summer'
+                ? 'التوقيت الصيفي: يبدأ وينتهي قبل الشتوي بـ 30 دقيقة'
+                : 'التوقيت الشتوي: الأوقات الأساسية القابلة للتعديل';
+            periodsHost.innerHTML = myTimetableData.periods.map((p,i) => {
+                const summerStart = timeMinusThirty(p.start);
+                const summerEnd = timeMinusThirty(p.end);
+                return `<tr class="${i%2?'bg-slate-50':'bg-white'} border-t border-slate-200">
+                  <td class="p-2 font-black text-indigo-900">الحصة ${i+1}</td>
+                  <td class="p-1"><input aria-label="بداية الحصة ${i+1} شتوي" type="time" ${isReadOnly?'disabled':''} value="${p.start}" onchange="updateWinterPeriod(${i},'start',this.value)" class="border rounded-lg p-1.5 w-full text-center font-bold text-xs"></td>
+                  <td class="p-1"><input aria-label="نهاية الحصة ${i+1} شتوي" type="time" ${isReadOnly?'disabled':''} value="${p.end}" onchange="updateWinterPeriod(${i},'end',this.value)" class="border rounded-lg p-1.5 w-full text-center font-bold text-xs"></td>
+                  <td class="p-2 font-bold text-amber-800">${formatTimetableTime(summerStart)}</td>
+                  <td class="p-2 font-bold text-amber-800">${formatTimetableTime(summerEnd)}</td>
+                </tr>`;
+            }).join('');
+            subjectsHost.innerHTML = timetableDays.map((day,dayIndex) => `
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-slate-100 px-3 py-2 font-black text-indigo-900">${day}</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 p-2">
+                  ${Array.from({length:7},(_,i)=>`<label class="text-[11px] font-bold text-slate-600">الحصة ${i+1}
+                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="اسم المادة" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-1 w-full min-w-0 border border-slate-300 rounded-lg px-2 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-400 outline-none">
+                  </label>`).join('')}
+                </div>
+              </div>`).join('');
+            const saveBtn = document.getElementById('saveMyTimetableBtn');
+            if (saveBtn) saveBtn.classList.toggle('hidden', isReadOnly || isStudentPortal);
+        }
+
+        function escapeTimetableHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function updateWinterPeriod(index, key, value) {
+            if (isReadOnly || !myTimetableData.periods[index] || !value) return;
+            myTimetableData.periods[index][key] = value;
+            renderMyTimetableEditor();
+        }
+
+        function updateTimetableSubject(dayIndex, periodIndex, value) {
+            if (isReadOnly) return;
+            const day = timetableDays[dayIndex];
+            if (day) myTimetableData.subjects[day][periodIndex] = value.trim();
+        }
+
+        async function saveMyTimetable() {
+            if (isReadOnly || isStudentPortal) return;
+            const btn = document.getElementById('saveMyTimetableBtn');
+            const status = document.getElementById('timetableSaveStatus');
+            if (btn) btn.disabled = true;
+            if (status) status.textContent = 'جارٍ الحفظ في السحابة...';
+            try {
+                await db.collection('school_settings').doc('my_timetable').set({
+                    ...myTimetableData,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, {merge:true});
+                if (status) status.textContent = 'تم حفظ الجدول والتوقيت بنجاح ☁️';
+                showToast('تم حفظ جدولي الدراسي في السحابة', 'success');
+            } catch (error) {
+                console.error('Save timetable error:', error);
+                if (status) status.textContent = 'تعذر الحفظ؛ تحقق من اتصال السحابة والصلاحيات';
+                showToast('فشل حفظ الجدول الدراسي', 'warning');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function subscribeMyTimetable() {
+            db.collection('school_settings').doc('my_timetable').onSnapshot(doc => {
+                if (doc.exists) {
+                    myTimetableData = normalizeMyTimetable(doc.data());
+                } else if (!timetableLoaded && !isReadOnly) {
+                    // تُنشأ الإعدادات الافتراضية عند أول حفظ يدوي فقط.
+                    myTimetableData = normalizeMyTimetable(myTimetableData);
+                }
+                timetableLoaded = true;
+                if (document.getElementById('myTimetableModal') && !document.getElementById('myTimetableModal').classList.contains('hidden')) {
+                    renderMyTimetableEditor();
+                }
+            }, error => console.error('Timetable settings listener:', error));
+        }
+
         function initCloudSync() {
+            subscribeMyTimetable();
             const cloudStatus = document.getElementById('cloudStatus');
             const cloudIcon = document.getElementById('cloudIcon');
 
