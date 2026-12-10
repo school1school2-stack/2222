@@ -711,6 +711,9 @@
           <button onclick="closeMyTimetableModal()" class="text-white hover:text-amber-300 text-2xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="p-3 sm:p-5 space-y-5">
+          <div id="timetableModalLiveStatus" class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-center text-sm font-black text-indigo-900" aria-live="polite">
+            جارٍ تحديد حالة الحصص الآن...
+          </div>
           <section class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> الجدول الأسبوعي للحصص</h4>
@@ -1802,8 +1805,15 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         // عدّاد الجدول التلقائي المرتبط بالساعة العائمة.
         let lastTimetableAlertKey = '';
         function timetableTimeToMinutes(value) {
-            if (!/^\\d{2}:\\d{2}$/.test(value || '')) return null;
-            const [h, m] = value.split(':').map(Number);
+            if (value === null || value === undefined) return null;
+            // توحيد الأرقام العربية وتحمل الوقت سواء وصل بصيغة 08:40 أو 8:40.
+            const normalized = String(value).trim()
+                .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+                .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+            const match = normalized.match(/^(\d{1,2}):(\d{2})$/);
+            if (!match) return null;
+            const h = Number(match[1]), m = Number(match[2]);
+            if (h > 23 || m > 59) return null;
             return h * 60 + m;
         }
         function formatCountdown(seconds) {
@@ -1822,42 +1832,58 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const badgeIcon = document.getElementById('timetableNowIcon');
             const setBadge = (text, state = 'neutral', icon = 'fa-clock') => {
                 if (badgeText) badgeText.textContent = text;
+                const modalStatus = document.getElementById('timetableModalLiveStatus');
+                if (modalStatus) {
+                    modalStatus.textContent = text;
+                    modalStatus.className = `rounded-xl border px-4 py-3 text-center text-sm font-black ${
+                        state === 'active' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' :
+                        state === 'break' ? 'bg-amber-50 border-amber-200 text-amber-900' :
+                        state === 'next' ? 'bg-sky-50 border-sky-200 text-sky-900' :
+                        'bg-indigo-50 border-indigo-200 text-indigo-900'
+                    }`;
+                }
                 if (badgeIcon) badgeIcon.className = `fa-solid ${icon} text-xs ${state === 'active' ? 'text-emerald-300' : state === 'break' ? 'text-amber-300' : state === 'next' ? 'text-sky-300' : 'text-slate-300'}`;
                 if (badge) badge.className = `border px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm min-h-[34px] ${state === 'active' ? 'bg-emerald-950/90 border-emerald-500 text-white' : state === 'break' ? 'bg-amber-950/90 border-amber-500 text-white' : state === 'next' ? 'bg-sky-950/90 border-sky-500 text-white' : 'bg-slate-800/90 border-slate-600 text-white'}`;
             };
+            const setFloating = (text, color = 'text-slate-300') => {
+                if (!el) return;
+                el.textContent = text;
+                el.className = `text-[10px] font-black ${color} mt-1 max-w-[220px] leading-relaxed`;
+            };
+
             if (!timetableLoaded) {
-                if (el) el.textContent = 'جارٍ تحميل جدول الحصص...';
+                setFloating('جارٍ تحميل جدول الحصص...');
                 setBadge('تحميل الجدول...', 'neutral', 'fa-hourglass-half');
                 return;
             }
+
             const dayIndex = now.getDay(); // الأحد = 0
             if (dayIndex > 4) {
-                if (el) {
-                    el.textContent = 'لا توجد حصص اليوم';
-                    el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
-                }
+                setFloating('لا توجد حصص اليوم');
                 setBadge('لا توجد حصص اليوم', 'neutral', 'fa-calendar-check');
                 lastTimetableAlertKey = '';
                 return;
             }
+
             const dayName = timetableDays[dayIndex];
             const currentMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-            const periods = myTimetableData.periods.map((p, i) => ({
-                number: i + 1,
-                start: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.start) : p.start),
-                end: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.end) : p.end),
-                subject: myTimetableData.subjects?.[dayName]?.[i] || ''
-            })).filter(p => p.start !== null && p.end !== null && p.end > p.start).sort((a,b) => a.start-b.start);
+            const periods = (myTimetableData.periods || []).map((p, i) => {
+                const rawStart = myTimetableData.mode === 'summer' ? timeMinusThirty(p.start) : p.start;
+                const rawEnd = myTimetableData.mode === 'summer' ? timeMinusThirty(p.end) : p.end;
+                return {
+                    number: i + 1,
+                    start: timetableTimeToMinutes(rawStart),
+                    end: timetableTimeToMinutes(rawEnd),
+                    subject: myTimetableData.subjects?.[dayName]?.[i] || ''
+                };
+            }).filter(p => p.start !== null && p.end !== null && p.end > p.start).sort((a,b) => a.start-b.start);
 
             const active = periods.find(p => currentMinutes >= p.start && currentMinutes < p.end);
             if (active) {
                 const remaining = Math.ceil((active.end - currentMinutes) * 60);
-                const lessonLabel = `الحصة ${active.number} قائمة${active.subject ? ` • ${active.subject}` : ''}`;
-                if (el) {
-                    el.textContent = `🟢 الحصة ${active.number}${active.subject ? ' • ' + active.subject : ''} | تنتهي بعد ${formatCountdown(remaining)}`;
-                    el.className = 'text-[10px] font-black text-emerald-200 mt-1 max-w-[220px] leading-relaxed';
-                }
-                setBadge(lessonLabel, 'active', 'fa-book-open');
+                const subject = active.subject ? ` • ${active.subject}` : '';
+                setFloating(`🟢 الحصة ${active.number}${subject} | تنتهي بعد ${formatCountdown(remaining)}`, 'text-emerald-200');
+                setBadge(`الحصة ${active.number} قائمة${subject}`, 'active', 'fa-book-open');
                 const alertKey = `${now.toDateString()}-start-${active.number}`;
                 if (lastTimetableAlertKey !== alertKey) {
                     if (lastTimetableAlertKey) showToast(`بدأت الحصة ${active.number}${active.subject ? ' — ' + active.subject : ''}`, 'success');
@@ -1866,36 +1892,37 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 return;
             }
 
-            const nextIndex = periods.findIndex(p => p.start > currentMinutes);
-            const next = nextIndex >= 0 ? periods[nextIndex] : null;
-            const previous = next ? periods[nextIndex - 1] : periods[periods.length - 1];
-            if (next && previous && currentMinutes >= previous.end && currentMinutes < next.start) {
-                const remaining = Math.ceil((next.start - currentMinutes) * 60);
-                const isBreak = previous.number === 3 && next.number === 4;
-                const gapLabel = isBreak ? 'الفسحة' : 'استراحة بين الحصص';
-                if (el) {
-                    el.textContent = `☕ ${gapLabel} | تبدأ الحصة ${next.number} بعد ${formatCountdown(remaining)}`;
-                    el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
+            // افحص الفواصل بين كل حصتين قبل الحكم بانتهاء اليوم.
+            for (let i = 0; i < periods.length - 1; i++) {
+                const previous = periods[i], nextPeriod = periods[i + 1];
+                if (currentMinutes >= previous.end && currentMinutes < nextPeriod.start) {
+                    const remaining = Math.ceil((nextPeriod.start - currentMinutes) * 60);
+                    const isBreak = previous.number === 3 && nextPeriod.number === 4;
+                    const gapLabel = isBreak ? 'الفسحة الآن' : 'استراحة بين الحصص';
+                    setFloating(`☕ ${gapLabel} | تبدأ الحصة ${nextPeriod.number} بعد ${formatCountdown(remaining)}`, 'text-amber-200');
+                    setBadge(isBreak ? `الفسحة الآن • التالية ${nextPeriod.number}` : `استراحة • التالية ${nextPeriod.number}`, 'break', 'fa-mug-hot');
+                    lastTimetableAlertKey = `${now.toDateString()}-gap-${nextPeriod.number}`;
+                    return;
                 }
-                setBadge(isBreak ? `الفسحة • التالية ${next.number}` : `استراحة • التالية ${next.number}`, 'break', 'fa-mug-hot');
-                lastTimetableAlertKey = `${now.toDateString()}-gap-${next.number}`;
-                return;
             }
+
+            const next = periods.find(p => p.start > currentMinutes);
             if (next) {
                 const remaining = Math.ceil((next.start - currentMinutes) * 60);
-                if (el) {
-                    el.textContent = `⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`;
-                    el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
-                }
+                setFloating(`⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`, 'text-amber-200');
                 setBadge(`القادمة: الحصة ${next.number}`, 'next', 'fa-hourglass-start');
                 lastTimetableAlertKey = `${now.toDateString()}-before-${next.number}`;
                 return;
             }
-            if (el) {
-                el.textContent = previous && currentMinutes >= previous.end ? 'اكتملت حصص اليوم ✓' : 'لا توجد حصة مجدولة الآن';
-                el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+
+            const lastPeriod = periods.length ? periods[periods.length - 1] : null;
+            if (lastPeriod && currentMinutes >= lastPeriod.end) {
+                setFloating('اكتملت حصص اليوم ✓');
+                setBadge('انتهت حصص اليوم', 'neutral', 'fa-calendar-check');
+            } else {
+                setFloating('لا توجد حصة مجدولة الآن');
+                setBadge('خارج وقت الحصص', 'neutral', 'fa-clock');
             }
-            setBadge('انتهت حصص اليوم', 'neutral', 'fa-calendar-check');
             lastTimetableAlertKey = '';
         }
 
