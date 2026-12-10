@@ -2525,9 +2525,17 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                   <span class="w-7 h-7 rounded-lg bg-white/80 flex items-center justify-center text-teal-700 text-xs"><i class="fa-regular fa-calendar"></i></span>${day}
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 p-2.5 bg-slate-50/70">
-                  ${Array.from({length:7},(_,i)=>`<label class="text-[11px] font-extrabold text-slate-600 bg-white border border-slate-100 rounded-xl p-2 shadow-[0_1px_3px_rgba(15,23,42,.04)]">الحصة ${i+1}
-                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="—" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-1.5 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-2.5 text-xs font-bold text-indigo-950 placeholder:text-slate-300 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
-                  </label>`).join('')}
+                  ${Array.from({length:7},(_,i)=>{
+                    const period = myTimetableData.periods[i] || {};
+                    const displayStart = mode === 'summer' ? timeMinusThirty(period.start) : period.start;
+                    const displayEnd = mode === 'summer' ? timeMinusThirty(period.end) : period.end;
+                    const timeRange = `${formatTimetableTime(displayStart)} – ${formatTimetableTime(displayEnd)}`;
+                    return `<label class="text-[11px] font-extrabold text-slate-600 bg-white border border-slate-100 rounded-xl p-2 shadow-[0_1px_3px_rgba(15,23,42,.04)]">
+                    <span class="block text-indigo-900">الحصة ${i+1}</span>
+                    <span class="block mt-1 mb-1 text-[10px] font-black text-teal-700 bg-teal-50 rounded-md px-1.5 py-1 text-center whitespace-nowrap" dir="rtl">${timeRange}</span>
+                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="—" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-1 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-2.5 text-xs font-bold text-indigo-950 placeholder:text-slate-300 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
+                  </label>`;
+                  }).join('')}
                 </div>
               </div>`).join('');
             const saveBtn = document.getElementById('saveMyTimetableBtn');
