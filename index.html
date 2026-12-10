@@ -630,6 +630,7 @@
                 <div class="text-right leading-tight">
                     <div id="floatingClockTime" class="text-[11px] font-black text-amber-300 font-mono" dir="ltr">00:00:00</div>
                     <div id="floatingClockDate" class="text-[9.5px] font-bold text-indigo-100 mt-0.5">--</div>
+                    <div id="floatingTimetableStatus" class="text-[10px] font-black text-emerald-200 mt-1 max-w-[220px] leading-relaxed" aria-live="polite">جارٍ تحميل جدول الحصص...</div>
                     <div class="text-[9px] font-extrabold text-amber-200/95 mt-0.5"> ✍️ عبدالعزيز الفيفي </div>
                 </div>
             </div>
@@ -1786,6 +1787,72 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const floatingTimeEl = document.getElementById('floatingClockTime');
             if (floatingTimeEl) floatingTimeEl.textContent = `${hoursStr}:${minutes}:${seconds} ${ampm}`;
+            updateTimetableLiveStatus(now);
+        }
+
+        // عدّاد الجدول التلقائي المرتبط بالساعة العائمة.
+        let lastTimetableAlertKey = '';
+        function timetableTimeToMinutes(value) {
+            if (!/^\\d{2}:\\d{2}$/.test(value || '')) return null;
+            const [h, m] = value.split(':').map(Number);
+            return h * 60 + m;
+        }
+        function formatCountdown(seconds) {
+            const safe = Math.max(0, Math.floor(seconds));
+            const h = Math.floor(safe / 3600);
+            const m = Math.floor((safe % 3600) / 60);
+            const sec = safe % 60;
+            if (h) return `${h} س ${m} د`;
+            if (m) return `${m} د ${String(sec).padStart(2,'0')} ث`;
+            return `${sec} ث`;
+        }
+        function updateTimetableLiveStatus(now = new Date()) {
+            const el = document.getElementById('floatingTimetableStatus');
+            if (!el) return;
+            if (!timetableLoaded) {
+                el.textContent = 'جارٍ تحميل جدول الحصص...';
+                return;
+            }
+            const dayIndex = now.getDay(); // الأحد = 0
+            if (dayIndex > 4) {
+                el.textContent = 'لا توجد حصص اليوم';
+                el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+                lastTimetableAlertKey = '';
+                return;
+            }
+            const dayName = timetableDays[dayIndex];
+            const currentMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+            const periods = myTimetableData.periods.map((p, i) => ({
+                number: i + 1,
+                start: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.start) : p.start),
+                end: timetableTimeToMinutes(myTimetableData.mode === 'summer' ? timeMinusThirty(p.end) : p.end),
+                subject: myTimetableData.subjects?.[dayName]?.[i] || ''
+            })).filter(p => p.start !== null && p.end !== null && p.end > p.start);
+
+            const active = periods.find(p => currentMinutes >= p.start && currentMinutes < p.end);
+            if (active) {
+                const remaining = Math.ceil((active.end - currentMinutes) * 60);
+                el.textContent = `🟢 الحصة ${active.number}${active.subject ? ' • ' + active.subject : ''} | تنتهي بعد ${formatCountdown(remaining)}`;
+                el.className = 'text-[10px] font-black text-emerald-200 mt-1 max-w-[220px] leading-relaxed';
+                const alertKey = `${now.toDateString()}-start-${active.number}`;
+                if (lastTimetableAlertKey !== alertKey) {
+                    if (lastTimetableAlertKey) showToast(`بدأت الحصة ${active.number}${active.subject ? ' — ' + active.subject : ''}`, 'success');
+                    lastTimetableAlertKey = alertKey;
+                }
+                return;
+            }
+            const next = periods.find(p => p.start > currentMinutes);
+            if (next) {
+                const remaining = Math.ceil((next.start - currentMinutes) * 60);
+                el.textContent = `⏳ الحصة ${next.number} تبدأ بعد ${formatCountdown(remaining)}`;
+                el.className = 'text-[10px] font-black text-amber-200 mt-1 max-w-[220px] leading-relaxed';
+                lastTimetableAlertKey = `${now.toDateString()}-before-${next.number}`;
+                return;
+            }
+            const last = periods[periods.length - 1];
+            el.textContent = last && currentMinutes >= last.end ? 'اكتملت حصص اليوم ✓' : 'لا توجد حصة مجدولة الآن';
+            el.className = 'text-[10px] font-black text-slate-300 mt-1 max-w-[220px] leading-relaxed';
+            lastTimetableAlertKey = '';
         }
 
         function getFloatingClockViewport() {
@@ -2514,6 +2581,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     myTimetableData = normalizeMyTimetable(myTimetableData);
                 }
                 timetableLoaded = true;
+                updateTimetableLiveStatus(new Date());
                 if (document.getElementById('myTimetableModal') && !document.getElementById('myTimetableModal').classList.contains('hidden')) {
                     renderMyTimetableEditor();
                 }
