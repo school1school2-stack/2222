@@ -725,7 +725,13 @@
             <p class="text-[11px] text-slate-500">عدّل أوقات الشتوي، وسيُحدّث النظام أوقات الصيفي تلقائيًا بطرح 30 دقيقة من البداية والنهاية.</p>
           </section>
           <section class="space-y-2">
-            <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> موادي حسب أيام الأسبوع</h4><span class="text-[11px] text-slate-500">اكتب المادة في خانة الحصة المناسبة</span></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> جدول الحصص</h4>
+              <select id="timetableViewSelect" onchange="setTimetableView(this.value)" class="border border-teal-200 bg-teal-50 text-teal-900 rounded-xl px-3 py-2 text-xs font-black outline-none focus:ring-2 focus:ring-teal-300">
+                <option value="today">جدول اليوم</option>
+                <option value="all">كامل الجدول</option>
+              </select>
+            </div>
             <div id="weeklySubjectsEditor" class="space-y-3"></div>
           </section>
           <div class="flex flex-wrap justify-between items-center gap-2 border-t border-slate-200 pt-4">
@@ -2489,11 +2495,19 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateTimetableLiveStatus(new Date());
         }
 
+        let timetableViewMode = 'today';
+        function setTimetableView(view) {
+            timetableViewMode = view === 'all' ? 'all' : 'today';
+            renderMyTimetableEditor();
+        }
+
         function renderMyTimetableEditor() {
             const periodsHost = document.getElementById('timetablePeriodsEditor');
             const subjectsHost = document.getElementById('weeklySubjectsEditor');
             if (!periodsHost || !subjectsHost) return;
             const mode = myTimetableData.mode;
+            const viewSelect = document.getElementById('timetableViewSelect');
+            if (viewSelect) viewSelect.value = timetableViewMode;
             document.getElementById('winterModeBtn').className = mode === 'winter'
                 ? 'px-4 py-2 rounded-xl text-xs font-black bg-indigo-700 text-white'
                 : 'px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700';
@@ -2523,7 +2537,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             subjectsHost.innerHTML = `
               <div class="rounded-xl px-3 py-2 text-center text-xs font-black ${mode === 'summer' ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-indigo-50 text-indigo-900 border border-indigo-100'}">
                 ${mode === 'summer' ? '☀️ الجدول معروض بالتوقيت الصيفي (قبل الشتوي بـ 30 دقيقة)' : '❄️ الجدول معروض بالتوقيت الشتوي'}
-              </div>` + timetableDays.map((day,dayIndex) => `
+              </div>` + (timetableViewMode === 'all'
+                ? timetableDays.map((day, dayIndex) => ({day, dayIndex}))
+                : (new Date().getDay() <= 4
+                    ? [{day: timetableDays[new Date().getDay()], dayIndex: new Date().getDay()}]
+                    : [])).map(({day,dayIndex}) => `
               <div class="border border-teal-100 rounded-2xl overflow-hidden bg-white shadow-sm">
                 <div class="px-3 py-2.5 font-black text-indigo-950 flex items-center gap-2" style="background:${['#eaf4ff','#eaf8f2','#fff5e8','#f3efff','#fff0f3'][dayIndex]}">
                   <span class="w-7 h-7 rounded-lg bg-white/80 flex items-center justify-center text-teal-700 text-xs"><i class="fa-regular fa-calendar"></i></span>${day}
@@ -2534,14 +2552,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     const displayStart = mode === 'summer' ? timeMinusThirty(period.start) : period.start;
                     const displayEnd = mode === 'summer' ? timeMinusThirty(period.end) : period.end;
                     const timeRange = `${formatTimetableTime(displayStart)} – ${formatTimetableTime(displayEnd)}`;
-                    return `<label class="text-[11px] font-extrabold text-slate-600 bg-white border border-slate-100 rounded-xl p-2 shadow-[0_1px_3px_rgba(15,23,42,.04)]">
-                    <span class="block text-indigo-900">الحصة ${i+1}</span>
-                    <span class="block mt-1 mb-1 text-[10px] font-black text-teal-700 bg-teal-50 rounded-md px-1.5 py-1 text-center whitespace-nowrap" dir="rtl">${timeRange}</span>
-                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="—" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-1 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-2.5 text-xs font-bold text-indigo-950 placeholder:text-slate-300 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
+                    return `<label class="flex flex-col items-center justify-center text-sm font-extrabold text-slate-700 text-center bg-white border border-slate-100 rounded-xl p-3 shadow-[0_1px_3px_rgba(15,23,42,.04)]">
+                    <span class="block w-full text-indigo-900 text-base font-black text-center">الحصة ${i+1}</span>
+                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="—" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-2 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-3 text-sm font-bold text-center text-indigo-950 placeholder:text-slate-300 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
+                    <span class="block w-full mt-2 text-xs font-black text-teal-800 bg-teal-50 rounded-md px-1.5 py-2 text-center whitespace-nowrap" dir="rtl">${timeRange}</span>
                   </label>`;
                   }).join('')}
                 </div>
-              </div>`).join('');
+              </div>`).join('') || (timetableViewMode === 'today' ? '<div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center text-sm font-bold text-slate-500">لا توجد حصص مجدولة لهذا اليوم</div>' : '');
             const saveBtn = document.getElementById('saveMyTimetableBtn');
             if (saveBtn) saveBtn.classList.toggle('hidden', isReadOnly || isStudentPortal);
         }
