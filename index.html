@@ -727,10 +727,9 @@
           <section class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> جدول الحصص</h4>
-              <select id="timetableViewSelect" onchange="setTimetableView(this.value)" class="border border-teal-200 bg-teal-50 text-teal-900 rounded-xl px-3 py-2 text-xs font-black outline-none focus:ring-2 focus:ring-teal-300">
-                <option value="today">جدول اليوم</option>
-                <option value="all">كامل الجدول</option>
-              </select>
+              <button id="timetableViewToggle" type="button" onclick="setTimetableView(timetableViewMode === 'all' ? 'today' : 'all')" class="border border-teal-200 bg-teal-50 text-teal-900 rounded-xl px-4 py-2 text-xs font-black outline-none hover:bg-teal-100 transition">
+                عرض كامل الجدول
+              </button>
             </div>
             <div id="weeklySubjectsEditor" class="space-y-3"></div>
           </section>
@@ -2506,8 +2505,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const subjectsHost = document.getElementById('weeklySubjectsEditor');
             if (!periodsHost || !subjectsHost) return;
             const mode = myTimetableData.mode;
-            const viewSelect = document.getElementById('timetableViewSelect');
-            if (viewSelect) viewSelect.value = timetableViewMode;
+            const viewToggle = document.getElementById('timetableViewToggle');
+            if (viewToggle) {
+                viewToggle.textContent = timetableViewMode === 'all' ? 'إخفاء بقية الجدول' : 'عرض كامل الجدول';
+                viewToggle.setAttribute('aria-expanded', timetableViewMode === 'all' ? 'true' : 'false');
+            }
             document.getElementById('winterModeBtn').className = mode === 'winter'
                 ? 'px-4 py-2 rounded-xl text-xs font-black bg-indigo-700 text-white'
                 : 'px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700';
