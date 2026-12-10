@@ -711,7 +711,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> الجدول الأسبوعي للحصص</h4>
               <button id="timetableViewToggle" type="button" onclick="setTimetableView(timetableViewMode === 'all' ? 'today' : 'all')" class="border border-teal-200 bg-teal-50 text-teal-900 rounded-xl px-4 py-2 text-xs font-black outline-none hover:bg-teal-100 transition">
-                إخفاء بقية الجدول
+                عرض كامل الجدول
               </button>
             </div>
             <div id="weeklySubjectsEditor" class="space-y-3"></div>
@@ -2494,7 +2494,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             updateTimetableLiveStatus(new Date());
         }
 
-        let timetableViewMode = 'all';
+        let timetableViewMode = 'today';
         function setTimetableView(view) {
             timetableViewMode = view === 'all' ? 'all' : 'today';
             renderMyTimetableEditor();
