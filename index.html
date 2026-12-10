@@ -707,13 +707,11 @@
           <button onclick="closeMyTimetableModal()" class="text-white hover:text-amber-300 text-2xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="p-3 sm:p-5 space-y-5">
-
-          </div>
           <section class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> جدول الحصص</h4>
+              <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> الجدول الأسبوعي للحصص</h4>
               <button id="timetableViewToggle" type="button" onclick="setTimetableView(timetableViewMode === 'all' ? 'today' : 'all')" class="border border-teal-200 bg-teal-50 text-teal-900 rounded-xl px-4 py-2 text-xs font-black outline-none hover:bg-teal-100 transition">
-                عرض كامل الجدول
+                إخفاء بقية الجدول
               </button>
             </div>
             <div id="weeklySubjectsEditor" class="space-y-3"></div>
@@ -724,8 +722,9 @@
               <button id="winterModeBtn" onclick="setTimetableMode('winter')" class="px-4 py-2 rounded-xl text-xs font-black bg-indigo-700 text-white">❄️ الشتوي</button>
               <button id="summerModeBtn" onclick="setTimetableMode('summer')" class="px-4 py-2 rounded-xl text-xs font-black bg-white border border-slate-300 text-slate-700">☀️ الصيفي</button>
             </div>
+          </div>
           <section class="space-y-2">
-            <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-black text-slate-900"><i class="fa-regular fa-clock text-indigo-600 ml-1"></i> مواعيد الحصص</h4><span class="text-[11px] text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2 py-1">الصيفي = الشتوي ناقص 30 دقيقة</span></div>
+            <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-black text-slate-900"><i class="fa-regular fa-clock text-indigo-600 ml-1"></i> مواعيد الحصص الشتوية والصيفية</h4><span class="text-[11px] text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2 py-1">الصيفي = الشتوي ناقص 30 دقيقة</span></div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full min-w-[560px] text-sm text-center">
                 <thead class="bg-gradient-to-l from-indigo-900 to-teal-800 text-white"><tr><th class="p-2">الحصة</th><th class="p-2">بداية الشتوي</th><th class="p-2">نهاية الشتوي</th><th class="p-2">بداية الصيفي</th><th class="p-2">نهاية الصيفي</th></tr></thead>
@@ -734,7 +733,6 @@
             </div>
             <p class="text-[11px] text-slate-500">عدّل أوقات الشتوي، وسيُحدّث النظام أوقات الصيفي تلقائيًا بطرح 30 دقيقة من البداية والنهاية.</p>
           </section>
-
           <div class="flex flex-wrap justify-between items-center gap-2 border-t border-slate-200 pt-4">
             <span id="timetableSaveStatus" class="text-xs text-slate-500">تُحفظ الإعدادات في السحابة</span>
             <div class="flex gap-2 mr-auto">
@@ -2556,10 +2554,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     const displayStart = mode === 'summer' ? timeMinusThirty(period.start) : period.start;
                     const displayEnd = mode === 'summer' ? timeMinusThirty(period.end) : period.end;
                     const timeRange = `${formatTimetableTime(displayStart)} – ${formatTimetableTime(displayEnd)}`;
-                    return `<label class="flex flex-col items-center justify-between text-sm font-extrabold text-slate-700 text-center bg-white border border-slate-100 rounded-xl p-3 shadow-[0_1px_3px_rgba(15,23,42,.04)] min-h-[142px]">
+                    return `<label class="flex flex-col items-center justify-center text-sm font-extrabold text-slate-700 text-center bg-white border border-slate-100 rounded-xl p-3 shadow-[0_1px_3px_rgba(15,23,42,.04)]">
                     <span class="block w-full text-indigo-900 text-base font-black text-center">الحصة ${i+1}</span>
                     <span class="block w-full mt-2 text-xs font-black text-teal-800 bg-teal-50 rounded-md px-1.5 py-2 text-center whitespace-nowrap" dir="rtl">${timeRange}</span>
-                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="اسم المادة" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-2 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-3 text-sm font-bold text-center text-indigo-950 placeholder:text-slate-300 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
+                    <input ${isReadOnly?'disabled':''} type="text" maxlength="60" value="${escapeTimetableHtml(myTimetableData.subjects[day][i])}" placeholder="اسم المادة" onchange="updateTimetableSubject(${dayIndex},${i},this.value)" class="mt-2 w-full min-w-0 border border-teal-100 bg-teal-50/50 rounded-lg px-2 py-3 text-sm font-bold text-center text-indigo-950 placeholder:text-slate-400 focus:ring-2 focus:ring-teal-300 focus:border-teal-300 outline-none transition">
                   </label>`;
                   }).join('')}
                 </div>
