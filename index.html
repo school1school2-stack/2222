@@ -115,6 +115,24 @@
 @media print { body { background:#fff !important; } #multiStudentReportsContainer { max-width:100% !important; margin:0 !important; padding:0 !important; } .no-print, #readOnlyBanner, header, #instantLoader { display:none !important; } #referralPrintHeader, #multiStudentReportsList > section { box-shadow:none !important; break-inside:avoid; page-break-inside:avoid; } #multiStudentReportsList > section { margin-bottom:12px; } textarea, input { border:1px solid #94a3b8 !important; } }
 </style>
 
+<style id="tablet-behavior-dropdown-font-fix">
+/* تكبير خط قائمة رصد المشاركة والملاحظة على الأجهزة اللوحية فقط */
+@media (min-width: 768px) {
+  .behavior-action-select {
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    min-height: 48px;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+  .behavior-action-select option {
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    padding: 8px 10px;
+  }
+}
+</style>
+
 <style id="share-modal-responsive-fix">
 /* نافذة الإحالة قابلة للتمرير على الأجهزة اللوحية بالوضع الأفقي */
 #shareModal {
@@ -4616,7 +4634,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
                             <div class="space-y-1">
                                 ${!isReadOnly ? `
-                                <select onchange="handleBehaviorDropdown('${student.id}', this)" class="w-full py-1.5 px-2.5 text-xs border border-indigo-200 rounded-xl bg-indigo-50/60 text-indigo-900 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <select onchange="handleBehaviorDropdown('${student.id}', this)" class="behavior-action-select w-full py-1.5 px-2.5 text-xs border border-indigo-200 rounded-xl bg-indigo-50/60 text-indigo-900 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
                                     ${behaviorOptionsHTML}
                                 </select>
                                 ` : ''}
