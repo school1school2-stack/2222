@@ -226,6 +226,9 @@
                 <button id="myTimetableBtn" onclick="openMyTimetableModal()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-emerald-500 shadow-sm" title="عرض وتعديل جدولي والتوقيت الصيفي والشتوي">
                     <i class="fa-solid fa-calendar-days text-amber-300"></i> جدولي
                 </button>
+                <button id="editBehaviorActionsBtn" onclick="openBehaviorActionsEditor()" class="bg-sky-700 hover:bg-sky-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-sky-500 shadow-sm" title="تعديل أسماء التقييمات ودرجاتها">
+                    <i class="fa-solid fa-sliders text-amber-300"></i> تعديل التقييمات
+                </button>
                 <div id="timetableNowBadge" class="bg-slate-800/90 border border-slate-600 text-white px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm min-h-[34px]" title="الحالة الحالية حسب جدول الحصص" aria-live="polite">
                     <i id="timetableNowIcon" class="fa-solid fa-clock text-amber-300 text-xs"></i>
                     <span id="timetableNowText" class="text-[11px] font-black whitespace-nowrap">جارٍ تحديد الحصة...</span>
@@ -1293,6 +1296,30 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         </div>
     </div>
 
+    <div id="behaviorActionsEditorModal" class="hidden fixed inset-0 z-[120] bg-slate-950/55 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto" dir="rtl">
+        <div class="max-w-5xl mx-auto my-2 sm:my-5 bg-slate-100 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-white px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900">تعديل التقييمات</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">عدّل اسم التقييم ودرجته، ثم احفظ التغييرات.</p>
+                </div>
+                <button type="button" onclick="closeBehaviorActionsEditor()" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xl font-black" aria-label="إغلاق">×</button>
+            </div>
+            <div class="px-3 sm:px-5 pt-4">
+                <div class="grid grid-cols-2 gap-2 text-center font-black text-sm sm:text-base">
+                    <div class="rounded-2xl bg-emerald-100 text-emerald-700 py-3">👍 إيجابي</div>
+                    <div class="rounded-2xl bg-rose-100 text-rose-700 py-3">👎 سلبي</div>
+                </div>
+                <div class="text-[11px] sm:text-xs text-slate-500 text-center mt-2">تظهر التقييمات في بطاقات الطلاب بعد الحفظ، والدرجة السالبة للخصم والموجبة للإضافة.</div>
+            </div>
+            <div id="behaviorActionsEditorList" class="p-3 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div class="px-3 sm:px-5 pb-4 flex flex-wrap gap-2">
+                <button type="button" onclick="addBehaviorActionEditorRow()" class="flex-1 min-w-[130px] bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-xl py-3 font-black text-sm"><i class="fa-solid fa-plus ml-1"></i> إضافة تقييم</button>
+                <button type="button" id="saveBehaviorActionsBtn" onclick="saveBehaviorActionsEditor()" class="flex-[2] min-w-[170px] bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-3 font-black text-sm shadow-md"><i class="fa-solid fa-floppy-disk ml-1"></i> حفظ التعديلات</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyBkCO7FDQXd89YDf843J4_AtvEFvzzt-R0",
@@ -1305,7 +1332,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const defaultActions = [
+        let defaultActions = [
             { icon: '✅', name: 'إجابة صحيحة', score: 1.0, color: '#28a745' },
             { icon: '❌', name: 'إجابة خاطئة', score: -1.0, color: '#dc3545' },
             { icon: '💡', name: 'مشاركة', score: 1.0, color: '#17a2b8' },
@@ -2749,8 +2776,106 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }, error => console.error('Timetable settings listener:', error));
         }
 
+        let behaviorActionsEditorDraft = [];
+
+        function openBehaviorActionsEditor() {
+            if (isReadOnly || isStudentPortal || isUnifiedStudentLogin) return;
+            behaviorActionsEditorDraft = defaultActions.map(action => ({ ...action }));
+            renderBehaviorActionsEditor();
+            document.getElementById('behaviorActionsEditorModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeBehaviorActionsEditor() {
+            document.getElementById('behaviorActionsEditorModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function renderBehaviorActionsEditor() {
+            const host = document.getElementById('behaviorActionsEditorList');
+            if (!host) return;
+            const makeCard = (action, index) => {
+                const positive = Number(action.score) >= 0;
+                const tone = positive ? 'border-emerald-200 bg-white' : 'border-rose-200 bg-white';
+                const scoreTone = positive ? 'text-emerald-700' : 'text-rose-700';
+                const deleteButton = action.isCustomNote ? '' : `<button type="button" onclick="removeBehaviorActionEditorRow(${index})" class="shrink-0 w-9 h-9 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100" title="حذف التقييم"><i class="fa-solid fa-trash"></i></button>`;
+                return `<div class="${tone} rounded-2xl border shadow-sm p-3 flex items-center gap-2 min-w-0">
+                    <div class="w-12 h-12 rounded-full ${positive ? 'bg-emerald-100' : 'bg-rose-100'} flex items-center justify-center text-2xl shrink-0">${escapeHtml(action.icon || '🏷️')}</div>
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <label class="block text-[11px] font-bold text-slate-500">اسم التقييم</label>
+                        <input type="text" value="${escapeHtml(action.name || '')}" maxlength="60" oninput="updateBehaviorActionEditorField(${index}, 'name', this.value)" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm sm:text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-bold ${scoreTone} shrink-0">الدرجة</label>
+                            <input type="number" step="0.5" min="-100" max="100" value="${Number(action.score) || 0}" oninput="updateBehaviorActionEditorField(${index}, 'score', this.value)" class="w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-base font-black ${scoreTone} focus:outline-none focus:ring-2 focus:ring-indigo-400" dir="ltr">
+                            <span class="text-xs text-slate-400">موجب / سالب</span>
+                        </div>
+                    </div>
+                    ${deleteButton}
+                </div>`;
+            };
+            const positiveActions = behaviorActionsEditorDraft.map((action, index) => ({ action, index })).filter(item => Number(item.action.score) >= 0);
+            const negativeActions = behaviorActionsEditorDraft.map((action, index) => ({ action, index })).filter(item => Number(item.action.score) < 0);
+            host.innerHTML = `<div class="space-y-3">${positiveActions.map(item => makeCard(item.action, item.index)).join('')}</div><div class="space-y-3">${negativeActions.map(item => makeCard(item.action, item.index)).join('')}</div>`;
+        }
+
+        function updateBehaviorActionEditorField(index, field, value) {
+            if (!behaviorActionsEditorDraft[index]) return;
+            behaviorActionsEditorDraft[index][field] = field === 'score' ? (value === '' ? 0 : Number(value)) : value;
+        }
+
+        function addBehaviorActionEditorRow() {
+            behaviorActionsEditorDraft.push({ icon: '🏷️', name: 'تقييم جديد', score: 1, color: '#16a34a' });
+            renderBehaviorActionsEditor();
+            const inputs = document.querySelectorAll('#behaviorActionsEditorList input[type="text"]');
+            if (inputs.length) { inputs[inputs.length - 1].focus(); inputs[inputs.length - 1].select(); }
+        }
+
+        function removeBehaviorActionEditorRow(index) {
+            if (!behaviorActionsEditorDraft[index] || behaviorActionsEditorDraft[index].isCustomNote) return;
+            behaviorActionsEditorDraft.splice(index, 1);
+            renderBehaviorActionsEditor();
+        }
+
+        async function saveBehaviorActionsEditor() {
+            const actions = behaviorActionsEditorDraft.map(action => ({ ...action, name: String(action.name || '').trim(), score: Number(action.score) }));
+            if (!actions.length || actions.some(action => !action.name || !Number.isFinite(action.score) || Math.abs(action.score) > 100)) {
+                showToast('تأكد من كتابة اسم صحيح ودرجة بين -100 و+100 لكل تقييم', 'warning');
+                return;
+            }
+            if (!actions.some(action => action.isCustomNote)) {
+                showToast('لا يمكن حذف خيار الملاحظة الخطية المخصصة؛ لأنه مرتبط بوظيفة كتابة الملاحظة', 'warning');
+                return;
+            }
+            const saveBtn = document.getElementById('saveBehaviorActionsBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin ml-1"></i> جارٍ الحفظ...';
+            try {
+                await db.collection('school_settings').doc('behavior_actions').set({ actions, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                defaultActions = actions;
+                renderTable();
+                closeBehaviorActionsEditor();
+                showToast('تم حفظ التقييمات ودرجاتها سحابياً بنجاح ☁️', 'cloud');
+            } catch (error) {
+                console.error('Save behavior actions error:', error);
+                showToast('تعذر حفظ التقييمات؛ تحقق من الاتصال وصلاحيات قاعدة البيانات', 'warning');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk ml-1"></i> حفظ التعديلات';
+            }
+        }
+
         function initCloudSync() {
             subscribeMyTimetable();
+            db.collection('school_settings').doc('behavior_actions').onSnapshot((doc) => {
+                if (doc.exists && Array.isArray(doc.data().actions) && doc.data().actions.length) {
+                    defaultActions = doc.data().actions.map(action => ({ ...action }));
+                    if (!document.getElementById('behaviorActionsEditorModal').classList.contains('hidden')) {
+                        behaviorActionsEditorDraft = defaultActions.map(action => ({ ...action }));
+                        renderBehaviorActionsEditor();
+                    }
+                    if (!isReadOnly && !isStudentPortal && !isUnifiedStudentLogin) renderTable();
+                }
+            }, error => console.error('Behavior actions settings listener:', error));
             const cloudStatus = document.getElementById('cloudStatus');
             const cloudIcon = document.getElementById('cloudIcon');
 
