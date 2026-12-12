@@ -153,9 +153,93 @@
 </style>
 
 <style>
-/* قائمة التقييمات القابلة للتحرير داخل بطاقة الطالب */
-[id^="behaviorMenu-"] { direction: rtl; text-align: right; }
-[id^="behaviorMenu-"] input { font-size: 16px; }
+/* بطاقات التقييم الكبيرة داخل صفحة الطالب */
+.behavior-menu-panel {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(680px, calc(100vw - 24px));
+    direction: rtl;
+}
+.behavior-menu-panel input { font-size: 16px; }
+.behavior-choice-card {
+    position: relative;
+    min-width: 0;
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 17px;
+    background: #f8fafc;
+    box-shadow: 0 2px 7px rgba(15,23,42,.06);
+}
+.behavior-choice-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: right;
+    color: #111827;
+}
+.behavior-choice-icon {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 2px 10px rgba(99,102,241,.16);
+    font-size: 29px;
+}
+.behavior-choice-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 1.45;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+}
+.behavior-choice-score {
+    flex: 0 0 auto;
+    font-size: 16px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+.behavior-choice-edit {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e0e7ff;
+    color: #4f46e5;
+    font-size: 13px;
+}
+.behavior-edit-panel {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% - 2px);
+    right: 4px;
+    left: 4px;
+    padding: 11px;
+    border: 1px solid #c7d2fe;
+    border-radius: 13px;
+    background: white;
+    box-shadow: 0 8px 24px rgba(15,23,42,.18);
+}
+@media (max-width: 480px) {
+    .behavior-menu-panel { width: calc(100vw - 16px); }
+    .behavior-menu-panel > div.grid { gap: 7px; padding: 8px; }
+    .behavior-choice-card { min-height: 68px; padding: 6px; gap: 3px; }
+    .behavior-choice-icon { flex-basis: 36px; width: 36px; height: 36px; font-size: 23px; }
+    .behavior-choice-name { font-size: 13px; }
+    .behavior-choice-score { font-size: 14px; }
+    .behavior-choice-edit { flex-basis: 26px; width: 26px; height: 26px; }
+}
 </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
@@ -4549,29 +4633,56 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                                 <span>+ رصد مشاركة أو ملاحظة...</span>
                                 <i class="fa-solid fa-chevron-down text-xs"></i>
                             </button>
-                            <div id="behaviorMenu-${student.id}" class="hidden absolute z-50 top-full right-0 left-0 mt-1 max-h-[70vh] overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-2xl">
-                                <div class="px-3 py-2 bg-indigo-50 border-b border-indigo-100 text-xs font-black text-indigo-800 flex justify-between items-center">
-                                    <span>اختر التقييم</span><span>✏️ تعديل الاسم والدرجة</span>
+                            <div id="behaviorMenu-${student.id}" class="hidden behavior-menu-panel absolute z-50 top-full mt-2 max-h-[75vh] overflow-y-auto rounded-2xl border border-slate-300 bg-white shadow-2xl">
+                                <div class="px-4 py-3 bg-indigo-50 border-b border-indigo-100 text-sm font-black text-indigo-900 flex justify-between items-center">
+                                    <span>اختر التقييم المناسب للطالب</span><span class="text-indigo-600">✏️ لتعديل الاسم والدرجة</span>
                                 </div>
-                                ${defaultActions.map((act, idx) => `
-                                    <div class="border-b border-slate-200 last:border-b-0 p-2.5">
-                                        <div class="flex items-center gap-2">
-                                            <button type="button" onclick="selectBehaviorAction('${student.id}', ${idx})" class="flex-1 min-w-0 text-right flex items-center gap-2 py-1.5 text-sm font-bold text-slate-800">
-                                                <span class="text-lg">${act.icon}</span>
-                                                <span class="flex-1">${escapeHtml(act.name)}</span>
-                                                <span class="${act.score > 0 ? 'text-emerald-600' : act.score < 0 ? 'text-rose-600' : 'text-slate-500'} font-black" dir="ltr">${act.score > 0 ? '+' : ''}${act.score}</span>
-                                            </button>
-                                            <button type="button" onclick="toggleBehaviorEdit('${student.id}', ${idx})" class="shrink-0 rounded-lg bg-indigo-50 text-indigo-700 px-3 py-2 text-sm font-bold" title="تعديل التقييم"><i class="fa-solid fa-pen"></i></button>
+                                <div class="grid grid-cols-2 gap-3 p-3">
+                                    <section class="min-w-0">
+                                        <div class="rounded-xl bg-emerald-50 text-emerald-700 text-center py-2 mb-2 font-black text-base">👍 إيجابي</div>
+                                        <div class="grid grid-cols-1 gap-2">
+                                            ${defaultActions.map((act, idx) => ({act, idx})).filter(item => item.act.score >= 0).map(({act, idx}) => `
+                                                <div class="behavior-choice-card">
+                                                    <button type="button" onclick="selectBehaviorAction('${student.id}', ${idx})" class="behavior-choice-main">
+                                                        <span class="behavior-choice-icon">${act.icon}</span>
+                                                        <span class="behavior-choice-name">${escapeHtml(act.name)}</span>
+                                                        <span class="behavior-choice-score text-emerald-600" dir="ltr">${act.score > 0 ? '+' : ''}${act.score}</span>
+                                                    </button>
+                                                    <button type="button" onclick="toggleBehaviorEdit('${student.id}', ${idx})" class="behavior-choice-edit" title="تعديل التقييم"><i class="fa-solid fa-pen"></i></button>
+                                                    <div id="behaviorEdit-${student.id}-${idx}" class="hidden behavior-edit-panel">
+                                                        <label class="block text-xs font-bold text-slate-600">اسم التقييم</label>
+                                                        <input id="behaviorName-${student.id}-${idx}" value="${escapeHtml(act.name).replace(/"/g, '&quot;')}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-right" />
+                                                        <label class="block text-xs font-bold text-slate-600 mt-2">الدرجة (الموجب أو السالب)</label>
+                                                        <input id="behaviorScore-${student.id}-${idx}" type="number" step="0.5" value="${act.score}" dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-left" />
+                                                        <button type="button" onclick="saveBehaviorActionEdit(${idx}, '${student.id}')" class="w-full rounded-lg bg-emerald-600 text-white py-2 mt-2 text-sm font-black"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديل</button>
+                                                    </div>
+                                                </div>
+                                            `).join('')}
                                         </div>
-                                        <div id="behaviorEdit-${student.id}-${idx}" class="hidden mt-2 rounded-xl bg-slate-50 border border-indigo-100 p-2.5 space-y-2">
-                                            <label class="block text-xs font-bold text-slate-600">اسم التقييم</label>
-                                            <input id="behaviorName-${student.id}-${idx}" value="${escapeHtml(act.name).replace(/"/g, '&quot;')}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-right" />
-                                            <label class="block text-xs font-bold text-slate-600">الدرجة (الموجب أو السالب)</label>
-                                            <input id="behaviorScore-${student.id}-${idx}" type="number" step="0.5" value="${act.score}" dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-left" />
-                                            <button type="button" onclick="saveBehaviorActionEdit(${idx}, '${student.id}')" class="w-full rounded-lg bg-emerald-600 text-white py-2 text-sm font-black"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديل</button>
+                                    </section>
+                                    <section class="min-w-0">
+                                        <div class="rounded-xl bg-rose-50 text-rose-700 text-center py-2 mb-2 font-black text-base">👎 سلبي</div>
+                                        <div class="grid grid-cols-1 gap-2">
+                                            ${defaultActions.map((act, idx) => ({act, idx})).filter(item => item.act.score < 0).map(({act, idx}) => `
+                                                <div class="behavior-choice-card">
+                                                    <button type="button" onclick="selectBehaviorAction('${student.id}', ${idx})" class="behavior-choice-main">
+                                                        <span class="behavior-choice-icon">${act.icon}</span>
+                                                        <span class="behavior-choice-name">${escapeHtml(act.name)}</span>
+                                                        <span class="behavior-choice-score text-rose-600" dir="ltr">${act.score}</span>
+                                                    </button>
+                                                    <button type="button" onclick="toggleBehaviorEdit('${student.id}', ${idx})" class="behavior-choice-edit" title="تعديل التقييم"><i class="fa-solid fa-pen"></i></button>
+                                                    <div id="behaviorEdit-${student.id}-${idx}" class="hidden behavior-edit-panel">
+                                                        <label class="block text-xs font-bold text-slate-600">اسم التقييم</label>
+                                                        <input id="behaviorName-${student.id}-${idx}" value="${escapeHtml(act.name).replace(/"/g, '&quot;')}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-right" />
+                                                        <label class="block text-xs font-bold text-slate-600 mt-2">الدرجة (الموجب أو السالب)</label>
+                                                        <input id="behaviorScore-${student.id}-${idx}" type="number" step="0.5" value="${act.score}" dir="ltr" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-left" />
+                                                        <button type="button" onclick="saveBehaviorActionEdit(${idx}, '${student.id}')" class="w-full rounded-lg bg-emerald-600 text-white py-2 mt-2 text-sm font-black"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديل</button>
+                                                    </div>
+                                                </div>
+                                            `).join('')}
                                         </div>
-                                    </div>
-                                `).join('')}
+                                    </section>
+                                </div>
                             </div>
                         </div>`;
 
