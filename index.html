@@ -2968,6 +2968,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function openBehaviorActionsEditor() {
             if (isReadOnly || isStudentPortal || isUnifiedStudentLogin) return;
+            defaultActions = defaultActions.map((action, index) => ({ ...action, id: action.id || `behavior_${index}_${String(action.name || '').replace(/[^\u0600-\u06FFa-zA-Z0-9]/g, '').slice(0, 12)}` }));
             behaviorActionsEditorDraft = defaultActions.map(action => ({ ...action }));
             renderBehaviorActionsEditor();
             document.getElementById('behaviorActionsEditorModal').classList.remove('hidden');
@@ -2994,7 +2995,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         <input type="text" value="${escapeHtml(action.name || '')}" maxlength="60" oninput="updateBehaviorActionEditorField(${index}, 'name', this.value)" class="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm sm:text-base font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-bold ${scoreTone} shrink-0">الدرجة</label>
-                            <input type="number" step="0.5" min="-100" max="100" value="${Number(action.score) || 0}" oninput="updateBehaviorActionEditorField(${index}, 'score', this.value)" class="w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-base font-black ${scoreTone} focus:outline-none focus:ring-2 focus:ring-indigo-400" dir="ltr">
+                            <input type="number" step="0.5" min="-100" max="100" value="${Number(action.score) || 0}" oninput="updateBehaviorActionEditorField(${index}, 'score', this.value)" onchange="renderBehaviorActionsEditor()" class="w-24 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-base font-black ${scoreTone} focus:outline-none focus:ring-2 focus:ring-indigo-400" dir="ltr">
                             <span class="text-xs text-slate-400">موجب / سالب</span>
                         </div>
                     </div>
@@ -3033,6 +3034,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         async function saveBehaviorActionsEditor() {
+            const previousActions = defaultActions.map(action => ({ ...action }));
             const actions = behaviorActionsEditorDraft.map(action => ({ ...action, name: String(action.name || '').trim(), score: Number(action.score) }));
             if (!actions.length || actions.some(action => !action.name || !Number.isFinite(action.score) || Math.abs(action.score) > 100)) {
                 showToast('تأكد من كتابة اسم صحيح ودرجة بين -100 و+100 لكل تقييم', 'warning');
@@ -3047,10 +3049,42 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin ml-1"></i> جارٍ الحفظ...';
             try {
                 await db.collection('school_settings').doc('behavior_actions').set({ actions, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                // تحديث السجلات السابقة المرتبطة بالتقييم نفسه حتى تنعكس تعديلات الاسم والأيقونة والدرجة في بطاقات الطلاب.
+                const changedById = new Map(actions.map(action => [action.id, action]));
+                const legacyLookup = new Map(previousActions.map(old => [`${old.name || ''}||${old.icon || ''}||${Number(old.score)}`, old.id]));
+                const recordsSnapshot = await db.collection('student_behaviors_records').get();
+                let batch = db.batch();
+                let batchCount = 0;
+                const batchJobs = [];
+                recordsSnapshot.forEach(docSnap => {
+                    const data = docSnap.data() || {};
+                    const records = data.records || {};
+                    let docChanged = false;
+                    Object.keys(records).forEach(studentId => {
+                        const logs = Array.isArray(records[studentId]) ? records[studentId] : [];
+                        records[studentId] = logs.map(log => {
+                            if (!log || log.isCustomNote) return log;
+                            let actionId = log.actionId;
+                            if (!actionId) actionId = legacyLookup.get(`${log.name || ''}||${log.icon || ''}||${Number(log.score)}`);
+                            const updatedAction = actionId ? changedById.get(actionId) : null;
+                            if (!updatedAction) return log;
+                            if (log.name === updatedAction.name && log.icon === updatedAction.icon && Number(log.score) === Number(updatedAction.score) && log.actionId === updatedAction.id) return log;
+                            docChanged = true;
+                            return { ...log, actionId: updatedAction.id, name: updatedAction.name, icon: updatedAction.icon, score: Number(updatedAction.score) };
+                        });
+                    });
+                    if (docChanged) {
+                        batch.set(docSnap.ref, { records, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+                        batchCount++;
+                        if (batchCount >= 400) { batchJobs.push(batch.commit()); batch = db.batch(); batchCount = 0; }
+                    }
+                });
+                if (batchCount) batchJobs.push(batch.commit());
+                await Promise.all(batchJobs);
                 defaultActions = actions;
                 renderTable();
                 closeBehaviorActionsEditor();
-                showToast('تم حفظ التقييمات ودرجاتها سحابياً بنجاح ☁️', 'cloud');
+                showToast('تم حفظ التقييمات وتحديثها في بطاقات الطلاب والسجلات السابقة ☁️', 'cloud');
             } catch (error) {
                 console.error('Save behavior actions error:', error);
                 showToast('تعذر حفظ التقييمات؛ تحقق من الاتصال وصلاحيات قاعدة البيانات', 'warning');
@@ -5182,6 +5216,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
 
             updatedBehaviors[studentId].push({
+                actionId: action.id || null,
                 icon: action.icon,
                 name: action.name,
                 score: action.score,
