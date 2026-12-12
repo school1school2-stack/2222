@@ -252,6 +252,55 @@
     .student-behavior-option-score { font-size: 15px; }
 }
 </style>
+
+<style id="tablet-landscape-compact-icons">
+/* تصغير أيقونات التقييمات وبطاقات الطلاب في التابلت الأفقي */
+@media (min-width: 768px) and (max-height: 1100px) and (orientation: landscape) {
+    /* أيقونة كل تقييم داخل نافذة تعديل التقييمات */
+    #behaviorActionsEditorList .w-12.h-12.rounded-full {
+        width: 2.5rem !important;
+        height: 2.5rem !important;
+        font-size: 1.25rem !important;
+        flex: 0 0 2.5rem !important;
+    }
+
+    #behaviorActionsEditorList > div > div {
+        padding: 0.55rem !important;
+        gap: 0.5rem !important;
+    }
+
+    #behaviorActionsEditorList button[title="حذف التقييم"] {
+        width: 2rem !important;
+        height: 2rem !important;
+        border-radius: 0.65rem !important;
+        font-size: 0.8rem !important;
+    }
+
+    /* أيقونات خيارات التقييم داخل بطاقات الطلاب */
+    .student-behavior-option {
+        min-height: 54px !important;
+        gap: 8px !important;
+        padding: 6px 10px !important;
+    }
+
+    .student-behavior-option-icon {
+        flex-basis: 36px !important;
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 20px !important;
+        border-radius: 10px !important;
+    }
+
+    .student-behavior-option-name {
+        font-size: 14px !important;
+    }
+
+    .student-behavior-option-score {
+        font-size: 14px !important;
+    }
+}
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
