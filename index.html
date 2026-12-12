@@ -314,6 +314,54 @@
   #behaviorActionsEditorList input[type="number"] { width: 3.2rem !important; padding: .3rem !important; font-size: .75rem !important; }
 }
 </style>
+
+<style id="student-behavior-menu-two-columns">
+.student-behavior-menu { max-height: min(68vh, 620px); overflow-y: auto; }
+.student-behavior-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+    direction: rtl;
+}
+.student-behavior-column { min-width: 0; }
+.student-behavior-column + .student-behavior-column { border-right: 1px solid #e2e8f0; }
+.student-behavior-column h4 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 9px 5px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 900;
+}
+.student-behavior-column.positive-column h4 { color: #047857; background: #ecfdf5; }
+.student-behavior-column.negative-column h4 { color: #be123c; background: #fff1f2; }
+.student-behavior-column .student-behavior-option {
+    min-height: 52px;
+    gap: 6px;
+    padding: 6px;
+    border-bottom: 1px solid #edf0f4;
+}
+.student-behavior-column .student-behavior-option-icon {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+    border-radius: 8px;
+}
+.student-behavior-column .student-behavior-option-name { font-size: 12px; overflow-wrap: anywhere; }
+.student-behavior-column .student-behavior-option-score { min-width: 25px; font-size: 12px; }
+.student-behavior-empty { padding: 14px 4px; color: #94a3b8; text-align: center; font-size: 11px; }
+@media (max-width: 520px) {
+    .student-behavior-column .student-behavior-option { min-height: 48px; gap: 4px; padding: 5px 4px; }
+    .student-behavior-column .student-behavior-option-icon { flex-basis: 25px; width: 25px; height: 25px; font-size: 14px; }
+    .student-behavior-column .student-behavior-option-name,
+    .student-behavior-column .student-behavior-option-score { font-size: 11px; }
+}
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -4821,21 +4869,33 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                             </div>`;
                     }
 
+                    const renderBehaviorOptions = (actions, tone) => actions.map(({ act, idx }) => `
+                        <button type="button"
+                            onclick="selectStudentBehavior('${student.id}', ${idx})"
+                            class="student-behavior-option">
+                            <span class="student-behavior-option-icon">${act.icon || '⭐'}</span>
+                            <span class="student-behavior-option-name">${escapeHtml(act.name)}</span>
+                            <span class="student-behavior-option-score ${act.score > 0 ? 'positive' : act.score < 0 ? 'negative' : 'neutral'}" dir="ltr">${act.score > 0 ? '+' : ''}${act.score}</span>
+                        </button>
+                    `).join('');
+                    const positiveBehaviorOptions = defaultActions.map((act, idx) => ({ act, idx })).filter(item => Number(item.act.score) >= 0);
+                    const negativeBehaviorOptions = defaultActions.map((act, idx) => ({ act, idx })).filter(item => Number(item.act.score) < 0);
                     let behaviorMenuHTML = `
                         <div id="studentBehaviorMenu-${student.id}" class="student-behavior-menu hidden">
                             <div class="student-behavior-menu-heading">
                                 <span>اختر التقييم</span>
-                                <span>التقييمات الإيجابية والسلبية</span>
+                                <span>الإيجابيات والسلبيات</span>
                             </div>
-                            ${defaultActions.map((act, idx) => `
-                                <button type="button"
-                                    onclick="selectStudentBehavior('${student.id}', ${idx})"
-                                    class="student-behavior-option">
-                                    <span class="student-behavior-option-icon">${act.icon || '⭐'}</span>
-                                    <span class="student-behavior-option-name">${escapeHtml(act.name)}</span>
-                                    <span class="student-behavior-option-score ${act.score > 0 ? 'positive' : act.score < 0 ? 'negative' : 'neutral'}" dir="ltr">${act.score > 0 ? '+' : ''}${act.score}</span>
-                                </button>
-                            `).join('')}
+                            <div class="student-behavior-columns">
+                                <section class="student-behavior-column positive-column">
+                                    <h4>👍 الإيجابيات</h4>
+                                    ${renderBehaviorOptions(positiveBehaviorOptions, 'positive') || '<p class="student-behavior-empty">لا توجد تقييمات</p>'}
+                                </section>
+                                <section class="student-behavior-column negative-column">
+                                    <h4>👎 السلبيات</h4>
+                                    ${renderBehaviorOptions(negativeBehaviorOptions, 'negative') || '<p class="student-behavior-empty">لا توجد تقييمات</p>'}
+                                </section>
+                            </div>
                         </div>`;
 
                     let combinedLogs = [];
