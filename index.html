@@ -1435,11 +1435,23 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     </div>
                 </div>
 
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-[11px] leading-6 text-indigo-900">
+                    <strong>رابط التقرير التفصيلي:</strong> عند عدم تحديد أسماء محددة يُنشأ تقرير لجميع طلاب الفصل المختار، وعند تحديد طالب أو أكثر يُنشأ تقرير فردي أو مجموعة تقارير للطلاب المحددين. يمكن معاينة التقرير وطباعته دون تعديل.
+                </div>
                 <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
                     <input type="text" id="shareUrlInput" readonly value="" class="bg-transparent text-xs font-mono font-bold text-slate-700 w-full focus:outline-none">
                     <button onclick="copyShareUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0">
                         <i class="fa-regular fa-copy"></i> نسخ
                     </button>
+                </div>
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 space-y-2">
+                    <div class="text-xs font-black text-emerald-900">رابط المدير — المنصة كاملة (قراءة فقط)</div>
+                    <p class="text-[11px] text-emerald-800">يفتح لوحة المتابعة بكامل أقسامها دون صلاحية إضافة أو حذف أو تعديل.</p>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="managerPlatformShareUrlInput" readonly class="min-w-0 flex-1 bg-white border border-emerald-200 rounded-lg px-2 py-2 text-[10px] font-mono text-slate-700" dir="ltr">
+                        <button type="button" onclick="copyManagerPlatformShareUrl()" class="shrink-0 bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs font-black"><i class="fa-regular fa-copy"></i> نسخ</button>
+                    </div>
+                    <button type="button" onclick="sendManagerPlatformLinkWhatsApp()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg py-2 text-xs font-black"><i class="fa-brands fa-whatsapp ml-1"></i> إرسال رابط المنصة للمدير عبر واتساب</button>
                 </div>
 
                 <div class="grid grid-cols-1 gap-2 pt-2">
@@ -2553,6 +2565,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (!multiReportStudentIds.length) multiReportStudentIds = (urlParams.get('students') || '').split(',').map(x => String(x).trim()).filter(Boolean);
             window.referralContext = { id: urlParams.get('referralId') || '', recipient: urlParams.get('recipient') || 'وكيل المدرسة', agentName: urlParams.get('agentName') || 'ماجد الخزيم', counselorName: urlParams.get('counselorName') || 'عبدالعزيز العتيبي', title: urlParams.get('referralTitle') || 'إحالة للمتابعة واتخاذ ما يلزم', details: urlParams.get('referralDetails') || '', category: urlParams.get('referralCategory') || '' };
             const portalMode = urlParams.get('portal');
+            const managerViewMode = urlParams.get('manager') === '1';
             const viewCategory = urlParams.get('category');
             const paramDate = urlParams.get('date');
 
@@ -2600,9 +2613,14 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 document.getElementById('bannerText').textContent = 'تقرير فئة مخصص للاطلاع فقط - إعداد: أ/ عبدالعزيز الفيفي';
                 document.getElementById('manageGroupsBtn').classList.add('hidden');
                 document.getElementById('classSelector').disabled = true;
-            } else if (urlParams.get('mode') === 'view') {
+            } else if (urlParams.get('mode') === 'view' || managerViewMode) {
                 isReadOnly = true;
                 applyReadOnlyMode();
+                if (managerViewMode) {
+                    document.body.classList.add('manager-readonly');
+                    const banner = document.getElementById('bannerText');
+                    if (banner) banner.textContent = 'وضع المدير — استعراض المنصة كاملة للقراءة والمعاينة فقط دون صلاحية التعديل | إعداد: أ/ عبدالعزيز الفيفي';
+                }
             }
 
             initCloudSync();
@@ -2689,12 +2707,46 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.getElementById('readOnlyBanner').classList.remove('hidden');
             document.getElementById('bannerText').textContent = 'وضع العرض (للقراءة والاطلاع فقط - لا يمكن التعديل) - إعداد: أ/ عبدالعزيز الفيفي';
 
-            document.getElementById('manageGroupsBtn').classList.add('hidden');
-            document.getElementById('quickAddControls').classList.add('hidden');
+            ['manageGroupsBtn','quickAddControls','editBehaviorActionsBtn','topAdminDropdownContainer'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const addQuick = document.getElementById('addQuickStudentBtn');
+            if (addQuick) addQuick.disabled = true;
             const topDrop = document.getElementById('topAdminDropdownContainer');
             if (topDrop) topDrop.classList.add('hidden');
-
             document.getElementById('dailySection').classList.remove('hidden');
+
+            if (document.body.classList.contains('manager-readonly')) {
+                // إبقاء أدوات التنقل والبحث وتغيير الفصل والتاريخ، وإخفاء أدوات التحرير.
+                document.querySelectorAll('#mainDashboardContainer input, #mainDashboardContainer select, #mainDashboardContainer textarea').forEach(el => {
+                    const id = el.id || '';
+                    const safeNavigation = ['selectedDate','classSelector','searchInput'].includes(id);
+                    if (!safeNavigation) {
+                        el.disabled = true;
+                        el.setAttribute('aria-disabled', 'true');
+                    }
+                });
+                document.querySelectorAll('#mainDashboardContainer button').forEach(btn => {
+                    const action = `${btn.getAttribute('onclick') || ''} ${btn.textContent || ''}`;
+                    const safeAction = /إغلاق|اغلاق|طباعة|رجوع|إلغاء|الغاء|×|close|print|back|cancel/i.test(action);
+                    if (!safeAction) {
+                        btn.disabled = true;
+                        btn.setAttribute('aria-disabled', 'true');
+                    }
+                });
+                document.querySelectorAll('#lessonTitleCard, #lessonHomeworkCard, #lessonNoteCard').forEach(el => {
+                    el.removeAttribute('onclick');
+                    el.style.cursor = 'default';
+                });
+                // تبقى بطاقات الإحصاءات قابلة للنقر لفتح تفاصيل المعاينة فقط.
+                document.querySelectorAll('#mainDashboardContainer [onclick*="openCategoryFullModal"]').forEach(el => {
+                    el.style.cursor = 'pointer';
+                });
+                document.querySelectorAll('#mainDashboardContainer button').forEach(btn => {
+                    if (btn.closest('#floatingClockBadge')) btn.disabled = false;
+                });
+            }
         }
 
         function updateRecipientFieldsVisibility() {
@@ -5573,6 +5625,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (addedNotice) addedNotice.textContent = '';
             renderManagerStudentChoices();
             updateShareUrl();
+            const managerUrlInput = document.getElementById('managerPlatformShareUrlInput');
+            if (managerUrlInput) managerUrlInput.value = `${getBasePortalUrl()}?manager=1`;
             const copyButton = document.querySelector('#shareModal button[onclick="copyShareUrl()"]');
             if (copyButton) copyButton.innerHTML = '<i class="fa-regular fa-copy"></i> نسخ';
             const saveOnlyButton = document.getElementById('saveReferralChangesBtn');
@@ -5860,6 +5914,23 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             } finally {
                 if (button) button.disabled = false;
             }
+        }
+
+        async function copyManagerPlatformShareUrl() {
+            const input = document.getElementById('managerPlatformShareUrlInput');
+            if (!input) return;
+            try {
+                await navigator.clipboard.writeText(input.value);
+            } catch (e) {
+                input.focus(); input.select(); document.execCommand('copy');
+            }
+            showToast('تم نسخ رابط المدير للمنصة كاملة — قراءة فقط', 'success');
+        }
+
+        function sendManagerPlatformLinkWhatsApp() {
+            const url = document.getElementById('managerPlatformShareUrlInput')?.value || `${getBasePortalUrl()}?manager=1`;
+            const message = `سعادة مدير المدرسة المحترم،\\n\\nهذا رابط منصة المتابعة اليومية والسلوكية للاطلاع والمعاينة على كامل الأقسام والبيانات بصلاحية القراءة فقط دون إمكانية التعديل:\\n${url}\\n\\nإعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank');
         }
 
         async function copyShareUrl() {
