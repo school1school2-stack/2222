@@ -592,6 +592,7 @@
                             <option value="students_emails">👥 قائمة الطلاب والإيميلات</option>
                             <option value="student_portal">🎓 بوابة الطلاب (دخول بالإيميل)</option>
                             <option value="share_manager">📤 مشاركة الإحالة مع الوكيل أو المرشد</option>
+                            <option value="manager_share_options">📨 مشاركة مع مدير المدرسة</option>
                         </select>
                     </div>
                 </div>
@@ -1988,7 +1989,68 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 openStudentPortalShareModal();
             } else if (val === 'share_manager') {
                 shareReportWithManager();
+            } else if (val === 'manager_share_options') {
+                openManagerShareOptions();
             }
+        }
+
+        let preparedManagerShareTitle = 'منصة متابعة الطلاب';
+
+        function openManagerShareOptions() {
+            const modal = document.getElementById('managerShareOptionsModal');
+            if (modal) modal.classList.remove('hidden');
+            const panel = document.getElementById('managerShareLinkPanel');
+            if (panel) panel.classList.add('hidden');
+            updateFloatingClockVisibility();
+        }
+
+        function closeManagerShareOptions() {
+            document.getElementById('managerShareOptionsModal')?.classList.add('hidden');
+            updateFloatingClockVisibility();
+        }
+
+        function prepareManagerShareLink(kind) {
+            const base = getBasePortalUrl();
+            const params = new URLSearchParams();
+            let title = '';
+            if (kind === 'platform') {
+                title = 'المنصة كاملة — عرض المدير';
+                params.set('manager', '1');
+            } else if (kind === 'cards') {
+                title = `بطاقات الفصل كاملة — ${activeGroup}`;
+                params.set('mode', 'view');
+                params.set('group', activeGroup);
+            } else {
+                title = `التقرير الشامل التفصيلي — ${activeGroup}`;
+                const classStudents = students.filter(st => activeGroup === 'الجميع' || String(st.group || '').trim() === String(activeGroup).trim())
+                    .sort((a,b) => a.name.localeCompare(b.name, 'ar'));
+                const ids = classStudents.map(st => String(st.id));
+                const data = classStudents.map(st => ({id:String(st.id), name:st.name, group:st.group}));
+                params.set('studentIds', JSON.stringify(ids));
+                params.set('studentData', JSON.stringify(data));
+                params.set('students', ids.join(','));
+            }
+            preparedManagerShareTitle = title;
+            const input = document.getElementById('managerShareGeneratedUrl');
+            if (input) input.value = `${base}?${params.toString()}`;
+            const titleEl = document.getElementById('managerShareLinkTitle');
+            if (titleEl) titleEl.textContent = title;
+            document.getElementById('managerShareLinkPanel')?.classList.remove('hidden');
+        }
+
+        async function copyPreparedManagerShareLink() {
+            const input = document.getElementById('managerShareGeneratedUrl');
+            if (!input?.value) return;
+            try { await navigator.clipboard.writeText(input.value); }
+            catch (e) { input.focus(); input.select(); document.execCommand('copy'); }
+            showToast('تم نسخ رابط المشاركة للمدير', 'success');
+        }
+
+        function sendPreparedManagerShareLinkWhatsApp() {
+            const url = document.getElementById('managerShareGeneratedUrl')?.value || '';
+            if (!url) return;
+            const message = `سعادة مدير المدرسة المحترم،\\n\\nأشارككم ${preparedManagerShareTitle} للاطلاع والمعاينة فقط دون صلاحية التعديل:\\n${url}\\n\\nإعداد: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`, '_blank');
         }
 
         function handleHeaderDropdownAction(selectElem) {
@@ -5995,5 +6057,41 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             });
         }
     </script>
-</body>
+
+
+    <!-- خيارات مشاركة المدير: المنصة، بطاقات الفصل، والتقرير التفصيلي -->
+    <div id="managerShareOptionsModal" class="hidden fixed inset-0 z-[10050] bg-slate-950/60 backdrop-blur-sm p-3 flex items-center justify-center" dir="rtl">
+        <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden">
+            <div class="bg-emerald-800 text-white p-4 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-black text-lg">مشاركة مع مدير المدرسة</h3>
+                    <p class="text-xs text-emerald-100 mt-1">اختر نوع العرض الذي تريد إرساله — جميع الروابط للقراءة والمعاينة فقط.</p>
+                </div>
+                <button type="button" onclick="closeManagerShareOptions()" class="text-white text-2xl leading-none" aria-label="إغلاق">×</button>
+            </div>
+            <div class="p-4 space-y-3">
+                <button type="button" onclick="prepareManagerShareLink('platform')" class="w-full text-right border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 rounded-xl p-3">
+                    <span class="block font-black text-emerald-900">1. مشاركة المنصة كاملة</span>
+                    <span class="block text-xs text-slate-600 mt-1">جميع أقسام المنصة ولوحة المتابعة — عرض فقط.</span>
+                </button>
+                <button type="button" onclick="prepareManagerShareLink('cards')" class="w-full text-right border border-sky-200 bg-sky-50 hover:bg-sky-100 rounded-xl p-3">
+                    <span class="block font-black text-sky-900">2. مشاركة بطاقات الفصل كاملة</span>
+                    <span class="block text-xs text-slate-600 mt-1">بطاقات جميع طلاب الفصل المحدد كما تظهر في المنصة.</span>
+                </button>
+                <button type="button" onclick="prepareManagerShareLink('report')" class="w-full text-right border border-amber-200 bg-amber-50 hover:bg-amber-100 rounded-xl p-3">
+                    <span class="block font-black text-amber-900">3. التقرير الشامل التفصيلي للفصل</span>
+                    <span class="block text-xs text-slate-600 mt-1">تقرير مستقل يتضمن بطاقة تفصيلية لكل طالب، مثل النموذج المرفق.</span>
+                </button>
+                <div id="managerShareLinkPanel" class="hidden border-t border-slate-200 pt-3 space-y-2">
+                    <div id="managerShareLinkTitle" class="font-black text-sm text-slate-800"></div>
+                    <input id="managerShareGeneratedUrl" readonly dir="ltr" class="w-full border border-slate-300 rounded-lg p-2 text-xs font-mono text-slate-700">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="copyPreparedManagerShareLink()" class="bg-indigo-700 text-white rounded-lg py-2 text-sm font-black">نسخ الرابط</button>
+                        <button type="button" onclick="sendPreparedManagerShareLinkWhatsApp()" class="bg-emerald-700 text-white rounded-lg py-2 text-sm font-black">إرسال واتساب</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+\n</body>
 </html>
