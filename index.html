@@ -2680,6 +2680,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 applyReadOnlyMode();
                 if (managerViewMode) {
                     document.body.classList.add('manager-readonly');
+                    // إخفاء قائمة «خيارات وإجراءات سريعة» من واجهة المدير فقط.
+                    const quickActionsSelect = document.querySelector('select[onchange="handleHeaderDropdownAction(this)"]');
+                    const quickActionsContainer = quickActionsSelect?.closest('.relative');
+                    if (quickActionsContainer) quickActionsContainer.classList.add('hidden');
                     const banner = document.getElementById('bannerText');
                     if (banner) banner.textContent = 'وضع المدير — استعراض المنصة كاملة للقراءة والمعاينة فقط دون صلاحية التعديل | إعداد: أ/ عبدالعزيز الفيفي';
                 }
