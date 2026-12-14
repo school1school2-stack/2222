@@ -2107,7 +2107,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const floatingTimeEl = document.getElementById('floatingClockTime');
             if (floatingTimeEl) floatingTimeEl.textContent = `${hoursStr}:${minutes}:${seconds} ${ampm}`;
             updateTimetableLiveStatus(now);
-            updateStudentTimetableAccess(now);
         }
 
         // تدوير رسائل تنبيه الجدول تلقائياً دون إعادة ضبط المؤقت كل ثانية.
@@ -2128,107 +2127,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (h > 23 || m > 59) return null;
             return h * 60 + m;
         }
-        // تطبيع اسم الفصل: «أول / أول» و«أول - أول» يعاملان كالفصل نفسه.
-        function normalizePortalGroupKey(value) {
-            let text = String(value || '').trim()
-                .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-                .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-                .replace(/[أإآ]/g, 'ا')
-                .replace(/الأول|الاول/g, 'اول')
-                .replace(/الثاني/g, 'ثاني')
-                .replace(/الثالث/g, 'ثالث')
-                .replace(/\s+/g, ' ');
-            const ordinal = word => {
-                if (/^(اول|اولى|اول)$/.test(word)) return '1';
-                if (/^ثاني$/.test(word)) return '2';
-                if (/^ثالث$/.test(word)) return '3';
-                return '';
-            };
-            const parts = text.split(/[\/-–—]+/).map(x => x.trim()).filter(Boolean);
-            if (parts.length >= 2) {
-                const a = ordinal(parts[0]), b = ordinal(parts[1]);
-                if (a && b) return `${a}/${b}`;
-                const nums = parts.map(x => (/^[1-3]$/.test(x) ? x : ordinal(x)));
-                if (nums[0] && nums[1]) return `${nums[0]}/${nums[1]}`;
-            }
-            const numeric = text.match(/([1-3])\s*\/\s*([1-3])/);
-            return numeric ? `${numeric[1]}/${numeric[2]}` : '';
-        }
-
-        function getCurrentTimetableClassAccess(now = new Date()) {
-            // إذا لم يكتمل تحميل الجدول، نفتح للجميع احتياطاً حتى لا يُمنع طالب بالخطأ.
-            if (!timetableLoaded) return { allowAll: true, reason: 'loading' };
-            const dayIndex = now.getDay(); // الأحد = 0
-            if (dayIndex > 4) return { allowAll: true, reason: 'weekend' };
-
-            const dayName = timetableDays[dayIndex];
-            const currentMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-            const periods = (myTimetableData.periods || []).map((period, index) => {
-                const startText = myTimetableData.mode === 'summer' ? timeMinusThirty(period.start) : period.start;
-                const endText = myTimetableData.mode === 'summer' ? timeMinusThirty(period.end) : period.end;
-                return {
-                    start: timetableTimeToMinutes(startText),
-                    end: timetableTimeToMinutes(endText),
-                    subject: String(myTimetableData.subjects?.[dayName]?.[index] || '').trim()
-                };
-            }).filter(period => period.start !== null && period.end !== null && period.end > period.start);
-
-            const activePeriod = periods.find(period => currentMinutes >= period.start && currentMinutes < period.end);
-            // الفسحة، ما قبل الدوام، ما بعده، أو حصة بلا فصل محدد: الجميع يدخل.
-            if (!activePeriod || !activePeriod.subject) return { allowAll: true, reason: 'no-class' };
-
-            // يستخرج رمز الفصل من نص المادة مثل «كفايات ٢/١».
-            const match = activePeriod.subject.match(/([١٢٣1-3])\s*\/\s*([١٢٣1-3])/);
-            if (!match) return { allowAll: true, reason: 'unknown-class-code' };
-            const digits = value => String(value)
-                .replace(/[١٢٣]/g, d => ({'١':'1','٢':'2','٣':'3'}[d]));
-            const requiredGroup = `${digits(match[1])}/${digits(match[2])}`;
-            return {
-                allowAll: false,
-                requiredGroup,
-                displayGroup: `${({1:'أول',2:'ثاني',3:'ثالث'})[digits(match[1])]} / ${({1:'أول',2:'ثاني',3:'ثالث'})[digits(match[2])]}`,
-                subject: activePeriod.subject
-            };
-        }
-
-        function updateStudentTimetableAccess(now = new Date()) {
-            if (!isStudentPortal || !targetStudentId) return;
-            const gateId = 'studentTimetableAccessGate';
-            const access = getCurrentTimetableClassAccess(now);
-            const student = students.find(item => String(item.id) === String(targetStudentId));
-            if (!student || access.allowAll) {
-                document.getElementById(gateId)?.remove();
-                return;
-            }
-
-            const studentGroupKey = normalizePortalGroupKey(student.group);
-            // إذا كان اسم الفصل في سجل الطالب غير قابل للتفسير، لا نغلق المنصة عليه.
-            const allowed = !studentGroupKey || studentGroupKey === access.requiredGroup;
-            if (allowed) {
-                document.getElementById(gateId)?.remove();
-                return;
-            }
-
-            let gate = document.getElementById(gateId);
-            if (!gate) {
-                gate = document.createElement('div');
-                gate.id = gateId;
-                gate.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(15,23,42,.97);font-family:Cairo,sans-serif;';
-                document.body.appendChild(gate);
-            }
-            const safe = value => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-            gate.innerHTML = `
-                <div style="max-width:440px;width:100%;text-align:center;background:#fff;border-radius:24px;padding:30px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)">
-                    <div style="font-size:46px;margin-bottom:12px">🔒</div>
-                    <h2 style="font-size:22px;font-weight:900;color:#1e293b;margin:0 0 12px">الدخول متاح لفصل آخر الآن</h2>
-                    <p style="font-size:16px;line-height:2;color:#475569;margin:0">
-                        الحصة الحالية مخصصة لفصل <strong style="color:#0f766e">${safe(access.displayGroup)}</strong>.
-                        <br>فصلك: <strong>${safe(student.group || 'غير محدد')}</strong>.
-                    </p>
-                    <p style="font-size:13px;color:#64748b;margin-top:16px">ستُفتح المنصة تلقائيًا لفصلك عند حلول حصتك، أو للجميع عند عدم وجود حصة.</p>
-                </div>`;
-        }
-
         function formatCountdown(seconds) {
             const safe = Math.max(0, Math.floor(seconds));
             const h = Math.floor(safe / 3600);
@@ -2830,7 +2728,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function logoutStudentPortal() {
-            document.getElementById('studentTimetableAccessGate')?.remove();
             targetStudentId = null;
             isStudentPortal = false;
             document.getElementById('studentPortalContainer').classList.add('hidden');
@@ -3850,8 +3747,6 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function renderStudentPortalView(studentIdOverride = null) {
-            // تحقق فوري عند دخول الطالب، ثم يتجدد تلقائياً مع الساعة كل ثانية.
-            if (studentIdOverride === null) updateStudentTimetableAccess(new Date());
             // التقرير متعدد الطلاب يمرر UID صريحاً لكل بطاقة؛ لا نعتمد على المتغير العام.
             const reportStudentId = studentIdOverride !== null ? String(studentIdOverride) : String(targetStudentId || '');
             const student = students.find(s => String(s.id) === reportStudentId);
