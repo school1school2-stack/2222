@@ -114,6 +114,26 @@
             #floatingClockBadge { transform-origin: bottom right; }
             #showFloatingClockBtn { max-width: calc(100vw - 20px); }
         }
+        /* توقيع ثابت يظهر في جميع التقارير المطبوعة من المنصة */
+        @media print {
+            @page { margin-bottom: 22mm; }
+            #globalReportSignature {
+                display: block !important;
+                position: fixed;
+                bottom: -14mm;
+                left: 0;
+                right: 0;
+                text-align: center;
+                font-family: Tahoma, Arial, sans-serif;
+                font-size: 11px;
+                font-weight: 700;
+                color: #334155;
+                border-top: 1px solid #cbd5e1;
+                padding-top: 5px;
+                background: #fff;
+            }
+        }
+        #globalReportSignature { display: none; }
     </style>
 
     <script>
@@ -344,7 +364,7 @@
         #studentGradesTableHost .grade-english-number {
             text-align: center !important;
         }
-</style><style id="student-behavior-menu-two-columns">
+</style>\n<style id="student-behavior-menu-two-columns">
 .student-behavior-menu { max-height: min(68vh, 620px); overflow-y: auto; }
 .student-behavior-columns {
     display: grid;
@@ -4634,6 +4654,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 });
             }
 
+            csvContent += `\n\nإعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد\n`;
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
@@ -5723,6 +5744,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 csvContent += `"${numMap[student.id] || ''}","${student.name.replace(/"/g, '""')}","${student.email}","${student.group}","${translatedStatus}"\n`;
             });
 
+            csvContent += `\n\nإعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد\n`;
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
@@ -6336,9 +6358,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             .student-card:last-child{page-break-after:auto}.student-card h2{text-align:center;margin:0 0 12px;color:#1e40af;font-size:21px}.student-name{text-align:center;font-size:24px;font-weight:bold;margin:14px auto;padding:13px;border-radius:12px;background:#dbeafe;color:#1e3a8a;border:1px solid #bfdbfe}.student-card p{text-align:center;color:#475569}
             .student-card table th{background:#334155}.student-card table td:first-child{font-weight:bold;text-align:right}.student-card table tbody tr:nth-child(odd){background:#eff6ff}.student-card table tbody tr:nth-child(even){background:#f8fafc}.total{font-weight:bold;background:#dbeafe!important;color:#1e3a8a;font-size:16px}
             .attendance{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin-top:18px;padding:15px;background:#e0f2fe;border:1px solid #bae6fd;border-radius:12px}.attendance div{padding:9px 15px;border-radius:9px;background:#fff;color:#075985}.attendance div:last-child{color:#be123c;background:#fff1f2}.footer{margin-top:25px;padding-top:12px;border-top:1px dashed #cbd5e1;font-size:12px}
-            .no-print{display:block;margin:0 auto 18px;padding:10px 22px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-weight:bold;cursor:pointer}
-            @page{size:A4 landscape;margin:12mm}@media print{body{padding:0;background:#fff}.no-print{display:none}table{break-inside:auto}tr{break-inside:avoid;break-after:auto}.student-card{box-shadow:none}}
-            </style></head><body><button class="no-print" onclick="window.print()">طباعة التقرير</button>${content}</body></html>`);
+            .no-print{display:block;margin:0 auto 18px;padding:10px 22px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-weight:bold;cursor:pointer}.report-signature{text-align:center;margin:24px auto 0;padding-top:10px;border-top:1px solid #cbd5e1;font-size:12px;font-weight:bold;color:#334155}
+            @page{size:A4 landscape;margin:12mm 12mm 20mm}@media print{body{padding:0;background:#fff}.no-print{display:none}table{break-inside:auto}tr{break-inside:avoid;break-after:auto}.student-card{box-shadow:none}.report-signature{position:fixed;bottom:-13mm;left:0;right:0;margin:0;background:#fff}}
+            </style></head><body><button class="no-print" onclick="window.print()">طباعة التقرير</button>${content}<div class="report-signature">إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد</div></body></html>`);
             win.document.close(); return win;
         }
         function printStudentGradesReport() {
@@ -6441,5 +6463,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         </div>
     </div>
 
+
+<script>
+// يضيف اسم معدّ المنصة تلقائيًا إلى أي تقرير تتم طباعته من الصفحة الرئيسية.
+(function () {
+    function ensureReportSignature() {
+        if (!document.getElementById('globalReportSignature')) {
+            const signature = document.createElement('div');
+            signature.id = 'globalReportSignature';
+            signature.textContent = 'إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد';
+            document.body.appendChild(signature);
+        }
+    }
+    window.addEventListener('beforeprint', ensureReportSignature);
+    document.addEventListener('DOMContentLoaded', ensureReportSignature);
+})();
+</script>
 </body>
 </html>
