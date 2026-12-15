@@ -391,6 +391,26 @@
 }
 </style>
 
+
+<style id="grade-table-zebra-rows">
+  /* تظليل متناوب لصفوف الطلاب لتسهيل تتبع الصف أثناء الرصد */
+  #studentGradesTableHost table tbody tr[data-grade-row] {
+    background-color: #ffffff;
+  }
+  #studentGradesTableHost table tbody tr[data-grade-row]:nth-child(even) {
+    background-color: #f1f3f5 !important;
+  }
+  #studentGradesTableHost table tbody tr[data-grade-row]:nth-child(odd) {
+    background-color: #ffffff !important;
+  }
+  #studentGradesTableHost table tbody tr[data-grade-row]:hover {
+    background-color: #eaf1ff !important;
+  }
+  #studentGradesTableHost table tbody tr[data-grade-row] td {
+    transition: background-color .12s ease;
+  }
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
