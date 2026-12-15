@@ -3779,7 +3779,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     if (st === 'present') present++;
                     else if (st === 'absent') absent++;
                     else if (st === 'late') late++;
-                    else if (st === 'excused') excused++;
+                    else if (['excused','permission','runaway','unauthorized_exit'].includes(st)) excused++;
                 }
             });
 
@@ -4421,7 +4421,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (status === 'present') pCount++;
                 else if (status === 'absent') aCount++;
                 else if (status === 'late') lCount++;
-                else if (status === 'excused') oCount++;
+                else if (['excused','permission','runaway','unauthorized_exit'].includes(status)) oCount++;
             });
 
             document.getElementById('dayPresentCount').textContent = `${pCount} طالب`;
@@ -4509,8 +4509,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     if (currentModalCategory === 'present' && status === 'present') match = true;
                     if (currentModalCategory === 'absent' && status === 'absent') match = true;
                     if (currentModalCategory === 'late' && status === 'late') match = true;
-                    if (currentModalCategory === 'excused' && status === 'excused') match = true;
-                    if (currentModalCategory === 'other' && (status === 'late' || status === 'excused')) match = true;
+                    if (currentModalCategory === 'excused' && ['excused','permission','runaway','unauthorized_exit'].includes(status)) match = true;
+                    if (currentModalCategory === 'other' && (status === 'late' || ['excused','permission','runaway','unauthorized_exit'].includes(status))) match = true;
                     if (currentModalCategory === 'high_absent' && absentCount >= 3) match = true;
 
                     if (match) {
@@ -4618,6 +4618,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     <option value="absent" ${currentStatus === 'absent' ? 'selected' : ''}>❌ غائب</option>
                     <option value="late" ${currentStatus === 'late' ? 'selected' : ''}>⏰ متأخر</option>
                     <option value="excused" ${currentStatus === 'excused' ? 'selected' : ''}>📝 بعذر</option>
+                    <option value="permission" ${currentStatus === 'permission' ? 'selected' : ''}>🚪 مستأذن</option>
+                    <option value="runaway" ${currentStatus === 'runaway' ? 'selected' : ''}>⚠️ هارب</option>
+                    <option value="unauthorized_exit" ${currentStatus === 'unauthorized_exit' ? 'selected' : ''}>⛔ خروج بدون إذن</option>
                     <option value="unmarked">🗑️ مسح الحالة</option>
                 </select>
             `;
@@ -4756,9 +4759,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     const status = typeof recordObj === 'object' && recordObj !== null ? recordObj.status : recordObj;
                     const timeStr = typeof recordObj === 'object' && recordObj !== null ? recordObj.time : '-';
 
-                    if (status === 'late' || status === 'excused') {
+                    if (status === 'late' || ['excused','permission','runaway','unauthorized_exit'].includes(status)) {
                         listCount++;
-                        const statusTag = status === 'late' ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold mr-1">متأخر</span>' : '<span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold mr-1">بعذر</span>';
+                        const extraNames = {excused:'بعذر',permission:'مستأذن',runaway:'هارب',unauthorized_exit:'خروج بدون إذن'}; const statusTag = status === 'late' ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold mr-1">متأخر</span>' : `<span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold mr-1">${extraNames[status] || 'بعذر'}</span>`;
                         const card = document.createElement('div');
                         card.className = "p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2 flex-wrap shadow-sm hover:bg-slate-100 transition";
                         card.innerHTML = `
@@ -5021,6 +5024,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                             </div>`;
                     }
 
+                    const extraAttendanceLabels = {
+                        permission: { label: 'مستأذن', icon: 'fa-door-open', badge: 'bg-violet-100 text-violet-800' },
+                        runaway: { label: 'هارب', icon: 'fa-person-running', badge: 'bg-orange-100 text-orange-800' },
+                        unauthorized_exit: { label: 'خروج بدون إذن', icon: 'fa-ban', badge: 'bg-red-100 text-red-800' }
+                    };
+                    if (extraAttendanceLabels[status]) {
+                        const item = extraAttendanceLabels[status];
+                        statusBadge = `<div class="flex items-center gap-2"><span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${item.badge}"><i class="fa-solid ${item.icon}"></i> ${item.label}</span>${timestamp ? `<span class="text-[11px] bg-slate-50 text-slate-700 px-2 py-0.5 rounded-md font-mono border">⏰ ${timestamp}</span>` : ''}</div>`;
+                    }
+
                     const renderBehaviorOptions = (actions, tone) => actions.map(({ act, idx }) => `
                         <button type="button"
                             onclick="selectStudentBehavior('${student.id}', ${idx})"
@@ -5113,20 +5126,25 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                             </div>
 
                             ${!isReadOnly ? `
-                            <div class="grid grid-cols-4 gap-1.5">
-                                <button onclick="setStatus('${student.id}', 'present')" class="py-1.5 px-1 rounded-lg text-xs font-bold border transition ${status === 'present' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}">
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button onclick="setStatus('${student.id}', 'present')" class="py-2 px-1 rounded-lg text-xs font-bold border transition ${status === 'present' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}">
                                     <i class="fa-solid fa-check"></i> حاضر
                                 </button>
-                                <button onclick="setStatus('${student.id}', 'absent')" class="py-1.5 px-1 rounded-lg text-xs font-bold border transition ${status === 'absent' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'}">
+                                <button onclick="setStatus('${student.id}', 'absent')" class="py-2 px-1 rounded-lg text-xs font-bold border transition ${status === 'absent' ? 'bg-rose-600 text-white border-rose-600 shadow-sm' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'}">
                                     <i class="fa-solid fa-xmark"></i> غائب
                                 </button>
-                                <button onclick="setStatus('${student.id}', 'late')" class="py-1.5 px-1 rounded-lg text-xs font-bold border transition ${status === 'late' ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'}">
+                                <button onclick="setStatus('${student.id}', 'late')" class="py-2 px-1 rounded-lg text-xs font-bold border transition ${status === 'late' ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'}">
                                     <i class="fa-solid fa-clock"></i> متأخر
                                 </button>
-                                <button onclick="setStatus('${student.id}', 'excused')" class="py-1.5 px-1 rounded-lg text-xs font-bold border transition ${status === 'excused' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-blue-700 border-blue-200 hover:bg-blue-50'}">
-                                    <i class="fa-solid fa-file-signature"></i> بعذر
-                                </button>
                             </div>
+                            <select onchange="if(this.value){setStatus('${student.id}', this.value);}" class="w-full py-2 px-3 text-xs font-bold border border-slate-300 rounded-lg bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                                <option value="" selected disabled>${['excused','permission','runaway','unauthorized_exit'].includes(status) ? ({excused:'بعذر',permission:'مستأذن',runaway:'هارب',unauthorized_exit:'خروج بدون إذن'}[status]) : 'حالات أخرى (اختياري)...'}</option>
+                                <option value="excused">📝 بعذر</option>
+                                <option value="permission">🚪 مستأذن</option>
+                                <option value="runaway">⚠️ هارب</option>
+                                <option value="unauthorized_exit">⛔ خروج بدون إذن</option>
+                                <option value="unmarked">🗑️ مسح الحالة</option>
+                            </select>
                             ` : ''}
 
                             <div class="space-y-1">
@@ -5604,6 +5622,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (status === 'absent') translatedStatus = `غائب (${timeStr})`;
                 if (status === 'late') translatedStatus = `متأخر (${timeStr})`;
                 if (status === 'excused') translatedStatus = `بعذر (${timeStr})`;
+                if (status === 'permission') translatedStatus = `مستأذن (${timeStr})`;
+                if (status === 'runaway') translatedStatus = `هارب (${timeStr})`;
+                if (status === 'unauthorized_exit') translatedStatus = `خروج بدون إذن (${timeStr})`;
 
                 csvContent += `"${numMap[student.id] || ''}","${student.name.replace(/"/g, '""')}","${student.email}","${student.group}","${translatedStatus}"\n`;
             });
