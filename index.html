@@ -4788,15 +4788,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     const status = typeof recordObj === 'object' && recordObj !== null ? recordObj.status : recordObj;
                     const timeStr = typeof recordObj === 'object' && recordObj !== null ? recordObj.time : '-';
 
-                    if (status === statusName) {
+                    const extraAttendanceStatuses = ['excused','permission','runaway','unauthorized_exit'];
+                    const matchesCategory = status === statusName || (categoryType === 'excused' && extraAttendanceStatuses.includes(status));
+                    if (matchesCategory) {
                         listCount++;
+                        const extraStatusLabels = {excused:'بعذر', permission:'مستأذن', runaway:'هارب', unauthorized_exit:'خروج بدون إذن'};
+                        const extraStatusTag = extraAttendanceStatuses.includes(status)
+                            ? `<span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold mr-1">${extraStatusLabels[status]}</span>`
+                            : '';
                         const card = document.createElement('div');
                         card.className = "p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-2 flex-wrap shadow-sm hover:bg-slate-100 transition";
                         card.innerHTML = `
                             <div class="flex items-center gap-3">
                                 <span class="w-7 h-7 bg-indigo-900 text-amber-300 font-black text-xs rounded-lg flex items-center justify-center shadow-sm">${listCount}</span>
                                 <div>
-                                    <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(student.name)}</h4>
+                                    <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(student.name)} ${extraStatusTag}</h4>
                                     <p class="text-xs text-slate-500 font-medium">${escapeHtml(student.group)} | ${escapeHtml(student.email)}</p>
                                 </div>
                             </div>
