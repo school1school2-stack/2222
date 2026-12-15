@@ -18,6 +18,22 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
         body { font-family: 'Cairo', sans-serif; }
+
+        /* تمييز الدرجة الكاملة بلون رمادي هادئ حتى يدرك الطالب أنها الدرجة النهائية */
+        #portalStudentGradesCard .portal-grade-full {
+            background: #f3f4f6 !important;
+            border-color: #e5e7eb !important;
+            box-shadow: none !important;
+        }
+        #portalStudentGradesCard .portal-grade-full .portal-grade-value {
+            color: #64748b !important;
+        }
+        #portalStudentGradesCard .portal-grade-full-total {
+            background: #e5e7eb !important;
+            color: #64748b !important;
+            border: 1px solid #d1d5db !important;
+        }
+
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
@@ -359,39 +375,6 @@
     .student-behavior-column .student-behavior-option-icon { flex-basis: 25px; width: 25px; height: 25px; font-size: 14px; }
     .student-behavior-column .student-behavior-option-name,
     .student-behavior-column .student-behavior-option-score { font-size: 11px; }
-}
-</style>
-
-
-<style id="student-grades-english-numerals">
-/* فرض الأرقام الإنجليزية في جدول رصد الدرجات دون التأثير في النص العربي */
-#studentGradesModal table th:not(:nth-child(2)),
-#studentGradesModal table td:not(:nth-child(2)),
-#studentGradesModal #gradesClassSelect,
-#studentGradesModal .grade-row-total,
-#studentGradesModal input[data-grade-key] {
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-variant-numeric: lining-nums !important;
-    font-feature-settings: "lnum" 1 !important;
-}
-#studentGradesModal input[data-grade-key],
-#studentGradesModal .grade-row-total,
-#studentGradesModal table th:not(:nth-child(2)),
-#studentGradesModal table td:not(:nth-child(2)) {
-    direction: ltr !important;
-    unicode-bidi: isolate !important;
-}
-#studentGradesModal input[data-grade-key] {
-    text-align: center !important;
-    font-family: Arial, Helvetica, sans-serif !important;
-    direction: ltr !important;
-    unicode-bidi: isolate !important;
-}
-#studentGradesModal .latin-number, #studentGradesModal .grade-row-total {
-    font-family: Arial, Helvetica, sans-serif !important;
-    direction: ltr !important;
-    unicode-bidi: isolate !important;
-    font-variant-numeric: lining-nums !important;
 }
 </style>
 
@@ -3822,12 +3805,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const portalGradesTotal = GRADE_FIELDS.reduce((sum, field) => sum + gradeNumber(portalGrades[field.key], field.max), 0);
             const portalGradesTotalEl = document.getElementById('portalGradesTotal');
             const portalGradesDetailsEl = document.getElementById('portalStudentGradesDetails');
-            if (portalGradesTotalEl) portalGradesTotalEl.innerHTML = `<span lang="en" dir="ltr" class="latin-number">${Number.isInteger(portalGradesTotal) ? portalGradesTotal : portalGradesTotal.toFixed(1)} / 60</span>`;
+            if (portalGradesTotalEl) {
+                portalGradesTotalEl.classList.toggle('portal-grade-full-total', portalGradesTotal >= 60);
+                portalGradesTotalEl.innerHTML = `<span lang="en" dir="ltr" class="latin-number">${Number.isInteger(portalGradesTotal) ? portalGradesTotal : portalGradesTotal.toFixed(1)} / 60</span>`;
+            }
             if (portalGradesDetailsEl) {
                 const hasPublishedGrades = GRADE_FIELDS.some(field => portalGrades[field.key] !== undefined && portalGrades[field.key] !== null && portalGrades[field.key] !== '');
                 portalGradesDetailsEl.innerHTML = hasPublishedGrades ? GRADE_FIELDS.map(field => {
                     const value = portalGrades[field.key] === undefined || portalGrades[field.key] === null ? 0 : gradeNumber(portalGrades[field.key], field.max);
-                    return `<div class="rounded-xl border border-indigo-100 bg-white px-3 py-2 text-center shadow-sm"><div class="text-[11px] font-bold text-slate-500">${field.label}</div><div class="mt-1 text-lg font-black text-indigo-800"><span lang="en" dir="ltr" class="latin-number">${Number.isInteger(value) ? value : value.toFixed(1)} / ${field.max}</span></div></div>`;
+                    const isFullMark = value >= field.max;
+                    return `<div class="rounded-xl border border-indigo-100 bg-white px-3 py-2 text-center shadow-sm${isFullMark ? ' portal-grade-full' : ''}"><div class="text-[11px] font-bold text-slate-500">${field.label}</div><div class="portal-grade-value mt-1 text-lg font-black text-indigo-800"><span lang="en" dir="ltr" class="latin-number">${Number.isInteger(value) ? value : value.toFixed(1)} / ${field.max}</span></div></div>`;
                 }).join('') : '<div class="col-span-full rounded-xl border border-dashed border-indigo-200 bg-white/70 p-4 text-center text-sm font-bold text-slate-500">لم تُرصد درجاتك بعد.</div>';
             }
 
@@ -6134,14 +6121,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             { key: 'period1', label: 'اختبار الفترة الأولى', max: 10 },
             { key: 'period2', label: 'اختبار الفترة الثانية', max: 10 }
         ];
-        function normalizeGradeDigits(value) { return String(value ?? '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))); }
-        function gradeNumber(value, max = 60) { const n = Number(normalizeGradeDigits(value)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; }
+        function gradeNumber(value, max = 60) { const n = Number(value); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; }
         function latinGrade(value) { const n = Number(value); const shown = Number.isFinite(n) ? (Number.isInteger(n) ? String(n) : n.toFixed(1)) : "0"; return `<span lang="en" dir="ltr" class="latin-number">${shown}</span>`; }
         function enforceGradeInput(input) {
             if (!input) return;
             const field = GRADE_FIELDS.find(f => f.key === input.dataset.gradeKey);
             if (!field || input.value === '') return;
-            input.value = normalizeGradeDigits(input.value);
             const value = Number(input.value);
             if (!Number.isFinite(value)) { input.value = ''; return; }
             if (value < 0) input.value = '0';
@@ -6191,13 +6176,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const selector = `<div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 border border-indigo-100 p-3"><label for="gradesClassSelect" class="font-black text-indigo-950">اختر الفصل:</label><select id="gradesClassSelect" onchange="selectedGradesGroup=this.value;renderStudentGradesTable()" class="min-w-[190px] border border-indigo-200 rounded-lg bg-white p-2 font-bold text-slate-800">${classes.map(c=>`<option value="${escapeHtml(c)}" ${c===selectedGradesGroup?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select><span class="text-xs text-slate-600">عدد الطلاب: <b>${list.length}</b></span></div>`;
             if (!classes.length) { host.innerHTML = selector + '<div class="p-8 text-center text-slate-400">لا توجد فصول أو طلاب مسجلون.</div>'; return; }
             if (!list.length) { host.innerHTML = selector + '<div class="p-8 text-center text-slate-400">لا يوجد طلاب في هذا الفصل.</div>'; return; }
-            host.innerHTML = selector + `<div class="overflow-x-auto"><table class="w-full min-w-[1180px] text-sm text-right border-collapse"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2 border">م</th><th class="p-2 border">اسم الطالب</th>${GRADE_FIELDS.map(f=>`<th class="p-2 border">${f.label}<br><small>من ${f.max}</small></th>`).join('')}<th class="p-2 border">المجموع<br>من 60</th><th class="p-2 border">الحضور</th><th class="p-2 border">الغياب</th><th class="p-2 border">التقرير الفردي</th></tr></thead><tbody>${list.map((st,i)=>{ const g=studentGradesData[st.id]||{}; const at=getStudentAttendanceTotals(st.id); const total=GRADE_FIELDS.reduce((sum,f)=>sum+gradeNumber(g[f.key], f.max),0); return `<tr class="hover:bg-indigo-50" data-grade-row="${escapeHtml(st.id)}"><td class="p-2 border text-center"><span lang="en" dir="ltr" class="latin-number">${i+1}</span></td><td class="p-2 border font-bold whitespace-nowrap">${escapeHtml(st.name)}</td>${GRADE_FIELDS.map(f=>`<td class="p-2 border"><input aria-label="${f.label} للطالب ${escapeHtml(st.name)}" type="text" lang="en" dir="ltr" inputmode="decimal" autocomplete="off" value="${g[f.key] !== undefined && g[f.key] !== null && Number(g[f.key]) !== 0 ? g[f.key] : ''}" placeholder="—" data-grade-key="${f.key}" class="w-20 border border-slate-300 rounded-lg p-2 text-center font-bold focus:ring-2 focus:ring-indigo-400" onfocus="if(this.value==='0')this.value=''" oninput="enforceGradeInput(this);updateGradeRowTotal(this)" onblur="enforceGradeInput(this);updateGradeRowTotal(this)"></td>`).join('')}<td class="p-2 border text-center font-black text-indigo-800"><span lang="en" dir="ltr" class="grade-row-total">${total}</span> / <span lang="en" dir="ltr" class="latin-number">60</span></td><td class="p-2 border text-center text-emerald-700 font-bold"><span lang="en" dir="ltr" class="latin-number">${at.present}</span></td><td class="p-2 border text-center text-rose-700 font-bold"><span lang="en" dir="ltr" class="latin-number">${at.absent}</span></td><td class="p-2 border text-center"><button type="button" onclick="printStudentIndividualReport('${escapeHtml(st.id)}')" class="bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-2 text-xs font-bold">طباعة</button></td></tr>`; }).join('')}</tbody></table></div>`;
+            host.innerHTML = selector + `<div class="overflow-x-auto"><table class="w-full min-w-[1180px] text-sm text-right border-collapse"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-2 border">م</th><th class="p-2 border">اسم الطالب</th>${GRADE_FIELDS.map(f=>`<th class="p-2 border">${f.label}<br><small>من ${f.max}</small></th>`).join('')}<th class="p-2 border">المجموع<br>من 60</th><th class="p-2 border">الحضور</th><th class="p-2 border">الغياب</th><th class="p-2 border">التقرير الفردي</th></tr></thead><tbody>${list.map((st,i)=>{ const g=studentGradesData[st.id]||{}; const at=getStudentAttendanceTotals(st.id); const total=GRADE_FIELDS.reduce((sum,f)=>sum+gradeNumber(g[f.key], f.max),0); return `<tr class="hover:bg-indigo-50" data-grade-row="${escapeHtml(st.id)}"><td class="p-2 border text-center">${i+1}</td><td class="p-2 border font-bold whitespace-nowrap">${escapeHtml(st.name)}</td>${GRADE_FIELDS.map(f=>`<td class="p-2 border"><input aria-label="${f.label} للطالب ${escapeHtml(st.name)}" type="number" lang="en" dir="ltr" min="0" max="${f.max}" step="0.5" value="${g[f.key] !== undefined && g[f.key] !== null && Number(g[f.key]) !== 0 ? g[f.key] : ''}" placeholder="—" inputmode="decimal" data-grade-key="${f.key}" class="w-20 border border-slate-300 rounded-lg p-2 text-center font-bold focus:ring-2 focus:ring-indigo-400" onfocus="if(this.value==='0')this.value=''" oninput="enforceGradeInput(this);updateGradeRowTotal(this)" onblur="enforceGradeInput(this);updateGradeRowTotal(this)"></td>`).join('')}<td class="p-2 border text-center font-black text-indigo-800"><span class="grade-row-total">${total}</span> / 60</td><td class="p-2 border text-center text-emerald-700 font-bold">${at.present}</td><td class="p-2 border text-center text-rose-700 font-bold">${at.absent}</td><td class="p-2 border text-center"><button type="button" onclick="printStudentIndividualReport('${escapeHtml(st.id)}')" class="bg-sky-700 hover:bg-sky-800 text-white rounded-lg px-3 py-2 text-xs font-bold">طباعة</button></td></tr>`; }).join('')}</tbody></table></div>`;
         }
         function updateGradeRowTotal(input) {
             const row=input.closest('tr'); if(!row) return;
             let total=0;
             GRADE_FIELDS.forEach(f=>{ const el=row.querySelector(`[data-grade-key="${f.key}"]`); total+=gradeNumber(el?.value, f.max); });
-            const out=row.querySelector('.grade-row-total'); if(out) { out.lang='en'; out.dir='ltr'; out.textContent=Number.isInteger(total)?String(total):total.toFixed(1); }
+            const out=row.querySelector('.grade-row-total'); if(out) out.textContent=Number.isInteger(total)?total:total.toFixed(1);
         }
         async function saveAllStudentGrades() {
             const rows=[...document.querySelectorAll('#studentGradesTableHost tr[data-grade-row]')];
@@ -6209,7 +6194,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     GRADE_FIELDS.forEach(f=>{
                         const input=row.querySelector(`[data-grade-key="${f.key}"]`);
                         const raw=input?.value;
-                        let value=raw===''||raw===undefined ? 0 : Number(normalizeGradeDigits(raw));
+                        let value=raw===''||raw===undefined ? 0 : Number(raw);
                         if(!Number.isFinite(value)||value<0||value>f.max) throw new Error(`درجة ${f.label} يجب أن تكون من 0 إلى ${f.max} فقط`);
                         value=Math.min(f.max,Math.max(0,value));
                         data[f.key]=value;
