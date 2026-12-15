@@ -362,6 +362,30 @@
 }
 </style>
 
+
+<style id="student-grades-english-numerals">
+/* فرض الأرقام الإنجليزية في جدول رصد الدرجات دون التأثير في النص العربي */
+#studentGradesModal table th:not(:nth-child(2)),
+#studentGradesModal table td:not(:nth-child(2)),
+#studentGradesModal #gradesClassSelect,
+#studentGradesModal .grade-row-total,
+#studentGradesModal input[data-grade-key] {
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-variant-numeric: lining-nums !important;
+    font-feature-settings: "lnum" 1 !important;
+}
+#studentGradesModal input[data-grade-key],
+#studentGradesModal .grade-row-total,
+#studentGradesModal table th:not(:nth-child(2)),
+#studentGradesModal table td:not(:nth-child(2)) {
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+}
+#studentGradesModal input[data-grade-key] {
+    text-align: center !important;
+}
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
