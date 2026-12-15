@@ -516,6 +516,17 @@
                     </div>
                 </div>
 
+                <section id="portalStudentGradesCard" class="mt-5 rounded-2xl border border-indigo-200 bg-gradient-to-l from-indigo-50 to-white p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h3 class="font-black text-indigo-950 flex items-center gap-2"><i class="fa-solid fa-graduation-cap text-indigo-600"></i> درجاتي الدراسية</h3>
+                        <span id="portalGradesTotal" class="rounded-xl bg-indigo-900 text-white px-3 py-1.5 text-sm font-black">— / 60</span>
+                    </div>
+                    <div id="portalStudentGradesDetails" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                        <div class="col-span-full text-center text-sm text-slate-500 py-3">جارٍ تحميل درجاتك...</div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-3">تُحدّث الدرجات تلقائيًا عند اعتماد المعلم لها.</p>
+                </section>
+
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-100">
                     <div onclick="openPortalCategoryModal('present')" class="bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer p-3 rounded-xl border border-emerald-200 text-center shadow-sm">
                         <span class="text-[11px] font-bold text-emerald-700 block">أيام الحضور</span>
@@ -3312,6 +3323,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 snapshot.forEach(doc => { studentGradesData[doc.id] = doc.data() || {}; });
                 const gradesModal = document.getElementById('studentGradesModal');
                 if (gradesModal && !gradesModal.classList.contains('hidden')) renderStudentGradesTable();
+                if (isStudentPortal && targetStudentId) renderStudentPortalView();
             }, (error) => console.error('Student grades fetch error:', error));
 
             db.collection("attendance_records").onSnapshot((snapshot) => {
@@ -3771,6 +3783,20 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             document.getElementById('portalStudentName').textContent = `${studentNum > 0 ? '#' + studentNum + ' - ' : ''}${student.name}`;
             document.getElementById('portalStudentDetails').textContent = `الفصل: ${student.group} | البريد: ${student.email}`;
+
+            // عرض درجات هذا الطالب فقط داخل ملفه وبوابته الشخصية.
+            const portalGrades = studentGradesData[reportStudentId] || {};
+            const portalGradesTotal = GRADE_FIELDS.reduce((sum, field) => sum + gradeNumber(portalGrades[field.key]), 0);
+            const portalGradesTotalEl = document.getElementById('portalGradesTotal');
+            const portalGradesDetailsEl = document.getElementById('portalStudentGradesDetails');
+            if (portalGradesTotalEl) portalGradesTotalEl.textContent = `${Number.isInteger(portalGradesTotal) ? portalGradesTotal : portalGradesTotal.toFixed(1)} / 60`;
+            if (portalGradesDetailsEl) {
+                const hasPublishedGrades = GRADE_FIELDS.some(field => portalGrades[field.key] !== undefined && portalGrades[field.key] !== null && portalGrades[field.key] !== '');
+                portalGradesDetailsEl.innerHTML = hasPublishedGrades ? GRADE_FIELDS.map(field => {
+                    const value = portalGrades[field.key] === undefined || portalGrades[field.key] === null ? 0 : gradeNumber(portalGrades[field.key]);
+                    return `<div class="rounded-xl border border-indigo-100 bg-white px-3 py-2 text-center shadow-sm"><div class="text-[11px] font-bold text-slate-500">${field.label}</div><div class="mt-1 text-lg font-black text-indigo-800">${Number.isInteger(value) ? value : value.toFixed(1)} <span class="text-xs font-semibold text-slate-400">/ ${field.max}</span></div></div>`;
+                }).join('') : '<div class="col-span-full rounded-xl border border-dashed border-indigo-200 bg-white/70 p-4 text-center text-sm font-bold text-slate-500">لم تُرصد درجاتك بعد.</div>';
+            }
 
             let present = 0, absent = 0, late = 0, excused = 0;
             let homeworkDoneCount = 0, homeworkNotCount = 0, participationsCount = 0, behaviorsNotesCount = 0;
