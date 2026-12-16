@@ -3886,6 +3886,49 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 extra.innerHTML=hasGrades?`<div class="mt-4 rounded-xl p-3 border" style="background:${portalGradeEval.bg};border-color:${portalGradeEval.color}"><b style="color:${portalGradeEval.color}">التقدير العام: ${portalGradeEval.label}</b><p class="text-sm mt-2">${portalGradeEval.phrase}</p><p class="text-xs mt-2 font-bold">درجتك النهائية: ${portalGradesTotal} من 60</p></div><h4 class="font-black text-sm mt-4 mb-2 text-indigo-900">مؤشر إنجاز بنود الدرجة</h4><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${bars}</div><section class="mt-5 rounded-2xl border-4 border-double border-amber-400 bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-4 sm:p-6 text-center shadow-sm"><div class="text-sm font-black text-indigo-900">ثانوية الأمير عبدالمجيد</div><div class="text-2xl sm:text-3xl font-black text-amber-700 my-3">🏅 شهادة شكر وتقدير 🏅</div><p class="text-sm text-slate-700">تُمنح للطالب</p><h3 class="text-xl sm:text-2xl font-black text-indigo-900 my-2">${escapeHtml(student.name)}</h3><p class="text-sm leading-7 text-slate-700">تقديراً لاجتهادك وحرصك على التحصيل الدراسي، ونتمنى لك دوام التميز والنجاح.</p><div class="inline-block rounded-xl px-5 py-2 mt-3 font-black" style="background:${portalGradeEval.bg};color:${portalGradeEval.color}">${portalGradeEval.label} — ${portalGradesTotal} من 60</div><div class="grid grid-cols-2 gap-3 mt-5 text-xs sm:text-sm font-bold leading-6"><div>المعلم<br>أ/ عبدالعزيز الفيفي<br>التوقيع: أ/ عبدالعزيز الفيفي</div><div>مدير المدرسة<br>د/ عبدالله بن ظافر الشهري</div></div><div class="mt-3 text-xs text-slate-500">تاريخ الإصدار: ${new Date().toLocaleDateString('ar-SA')}</div><button type="button" onclick="printStudentAppreciationCertificate('${reportStudentId}')" class="mt-4 w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black px-4 py-3">🖨️ طباعة شهادتك</button></section>`:'<div class="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-center text-sm font-bold text-amber-800">ستظهر شهادة الشكر هنا بعد رصد درجاتك.</div>';
             }
 
+            // شهادة الطالب تظهر دائماً في بوابة الاستعلام، حتى لو لم تُعتمد درجاته بعد.
+            const portalBehaviorItems = [];
+            Object.values(allBehaviorsRecords || {}).forEach(day => {
+                const entries = day && day[reportStudentId];
+                if (Array.isArray(entries)) portalBehaviorItems.push(...entries);
+            });
+            const portalPositiveNotes = portalBehaviorItems.filter(item => Number(item.score || 0) > 0).length;
+            const portalBehaviorSummary = portalBehaviorItems.length
+                ? `وقد سُجل لك ${portalBehaviorItems.length} من المواقف والمشاركات السلوكية، منها ${portalPositiveNotes} مواقف إيجابية تستحق التقدير.`
+                : 'ونشجعك على مواصلة المشاركة الإيجابية، والتحلي بالأدب والمبادرة، فالأثر الطيب يسبق صاحبه.';
+            const portalCertificatePhrase = hasStudentGrades(reportStudentId)
+                ? portalGradeEval.phrase
+                : 'نمنحك هذه الكلمات تقديراً لقيمتك وطموحك، وتشجيعاً لك على مواصلة التعلم وصناعة إنجازك القادم. نحن نؤمن أن لكل طالب موهبة تستحق أن تُكتشف، وخطوة تستحق أن تُحتفى بها.';
+            const portalCertificateHost = document.getElementById('portalStudentGradesCard');
+            if (portalCertificateHost) {
+                let certificate = document.getElementById('portalAppreciationCertificate');
+                if (!certificate) {
+                    certificate = document.createElement('section');
+                    certificate.id = 'portalAppreciationCertificate';
+                    certificate.className = 'mt-5';
+                    portalCertificateHost.insertAdjacentElement('afterend', certificate);
+                }
+                certificate.innerHTML = `<div class="rounded-2xl border-4 border-double border-amber-400 bg-gradient-to-br from-amber-50 via-white to-indigo-50 p-4 sm:p-7 text-center shadow-md">
+                    <div class="text-xs sm:text-sm font-black tracking-wide text-indigo-900">ثانوية الأمير عبدالمجيد</div>
+                    <div class="text-3xl my-2">🌟 🏅 🌟</div>
+                    <h3 class="text-2xl sm:text-3xl font-black text-amber-700">شهادة شكر وتقدير</h3>
+                    <p class="text-sm text-slate-600 mt-3">إلى ابننا الطالب المبدع</p>
+                    <div class="text-2xl sm:text-3xl font-black text-indigo-950 my-3">${escapeHtml(student.name)}</div>
+                    <p class="max-w-3xl mx-auto text-sm sm:text-base leading-8 text-slate-700">${portalCertificatePhrase}</p>
+                    <p class="max-w-3xl mx-auto text-xs sm:text-sm leading-7 text-slate-600 mt-2">${portalBehaviorSummary}</p>
+                    <div class="inline-flex flex-wrap justify-center gap-2 mt-4">
+                      ${hasStudentGrades(reportStudentId) ? `<span class="rounded-xl px-4 py-2 font-black" style="background:${portalGradeEval.bg};color:${portalGradeEval.color}">${portalGradeEval.label} · ${portalGradesTotal} من 60</span>` : '<span class="rounded-xl bg-slate-100 text-slate-600 px-4 py-2 font-bold">بانتظار اعتماد الدرجات</span>'}
+                      <span class="rounded-xl bg-indigo-100 text-indigo-800 px-4 py-2 font-bold">سجل السلوك والمشاركة: ${portalBehaviorItems.length}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mt-6 pt-4 border-t border-amber-200 text-xs sm:text-sm font-bold leading-7">
+                      <div>معلمك<br><span class="text-indigo-900">أ/ عبدالعزيز الفيفي</span><br>التوقيع: أ/ عبدالعزيز الفيفي</div>
+                      <div>مدير المدرسة<br><span class="text-indigo-900">د/ عبدالله بن ظافر الشهري</span><br>ثانوية الأمير عبدالمجيد</div>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-3">تاريخ الإصدار: ${new Date().toLocaleDateString('ar-SA')}</div>
+                    <button type="button" onclick="printStudentAppreciationCertificate('${String(reportStudentId).replace(/'/g, '&#39;')}')" class="mt-5 w-full sm:w-auto rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black px-7 py-3 shadow">🖨️ عرض وطباعة شهادة الشكر</button>
+                </div>`;
+            }
+
             let present = 0, absent = 0, late = 0, excused = 0;
             let homeworkDoneCount = 0, homeworkNotCount = 0, participationsCount = 0, behaviorsNotesCount = 0;
             let totalBehaviorScore = 0;
@@ -6259,12 +6302,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             return GRADE_FIELDS.some(f => g[f.key] !== undefined && g[f.key] !== null && String(g[f.key]).trim() !== '');
         }
         function getGradeEvaluation(total) {
-            if (total >= 54) return {label:'ممتاز',color:'#059669',bg:'#ecfdf5',phrase:'أبدعت وتميزت! اجتهادك نموذج يُحتذى به، واصل طريق التفوق.'};
-            if (total >= 48) return {label:'جيد جداً',color:'#2563eb',bg:'#eff6ff',phrase:'أداء رائع وجهد واضح. حافظ على هذا المستوى، فالقمة تستحق المثابرة.'};
-            if (total >= 42) return {label:'جيد',color:'#7c3aed',bg:'#f5f3ff',phrase:'أحسنت، لديك أساس جيد. واصل المراجعة وستصل إلى مستوى أعلى.'};
-            if (total >= 36) return {label:'مقبول',color:'#d97706',bg:'#fffbeb',phrase:'بداية طيبة، وبمزيد من التنظيم والمراجعة يمكنك تحقيق تقدم ملحوظ.'};
-            if (total >= 30) return {label:'ضعيف',color:'#ea580c',bg:'#fff7ed',phrase:'تحتاج إلى بذل جهد أكبر في الفترة القادمة. لا تستسلم، فالتقدم يبدأ بخطوة.'};
-            return {label:'يحتاج متابعة',color:'#dc2626',bg:'#fef2f2',phrase:'نوصيك بمتابعة دراسية منتظمة وخطة دعم قصيرة، ونحن نثق بقدرتك على التحسن والنجاح.'};
+            if (total >= 54) return {label:'ممتاز',color:'#059669',bg:'#ecfdf5',phrase:'يا صاحب الهمة العالية، لقد أشرقت نتائجك بجهدك وأثبتَّ أن الطموح حين يصحبه الإصرار يصنع إنجازاً يبعث على الفخر. نعتز بك، وننتظر منك قمماً أعلى؛ فهذه ليست نهاية التألق، بل بداية حكاية نجاح أجمل.'};
+            if (total >= 48) return {label:'جيد جداً',color:'#2563eb',bg:'#eff6ff',phrase:'خطواتك الواثقة صنعت فرقاً يستحق الإشادة. في أدائك جدية، وفي تقدمك وعد جميل بمستقبل مشرق. نفخر بما أنجزت، ونتطلع أن نراك قريباً في صفوف المتميزين الأوائل.'};
+            if (total >= 42) return {label:'جيد',color:'#7c3aed',bg:'#f5f3ff',phrase:'أنت تمتلك القدرة، وقد وضعت بجهدك أساساً طيباً يستحق البناء عليه. لا تقلل من قيمة تقدمك؛ فكل خطوة صادقة تقرّبك من هدفك. ثابر، فلدينا ثقة كبيرة بما تستطيع تحقيقه.'};
+            if (total >= 36) return {label:'مقبول',color:'#d97706',bg:'#fffbeb',phrase:'نرى فيك إمكانات تستحق أن تُمنح فرصة أكبر للظهور. هذه النتيجة محطة للتعلم وليست حكماً على قدراتك؛ رتّب وقتك، وامنح أهدافك اهتماماً يومياً، وستفاجئ نفسك بما تستطيع إنجازه.'};
+            if (total >= 30) return {label:'ضعيف',color:'#ea580c',bg:'#fff7ed',phrase:'قد لا تعبّر هذه النتيجة عن كل ما تملكه من قدرات، وما زال أمامك مجال واسع للتعويض والتقدم. لا تجعل تعثراً عابراً يطفئ حماسك؛ سنساندك، ونثق أن عزيمتك قادرة على تغيير النتيجة.'};
+            return {label:'يحتاج متابعة',color:'#dc2626',bg:'#fef2f2',phrase:'هذه دعوة محبة للبدء من جديد، لا سبب لليأس أو الإحباط. أنت قادر على التحسن، وتستحق أن نمنحك الوقت والتشجيع والمساندة. خطوة صغيرة كل يوم، وسؤال عند الحاجة، ومحاولة لا تنقطع؛ هكذا تبدأ قصص النجاح.'};
         }
         function getGradeAnalytics(list) {
             const labels=['ممتاز','جيد جداً','جيد','مقبول','ضعيف','يحتاج متابعة'];
@@ -6306,7 +6349,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function printStudentAppreciationCertificate(studentId) {
             const st=(students||[]).find(x=>String(x.id)===String(studentId)); if(!st){showToast('تعذر العثور على الطالب','warning');return;}
             const total=getStudentGradeTotal(studentId),ev=getGradeEvaluation(total);
-            const issueDate=new Date().toLocaleDateString('ar-SA'); const content=`<section style="max-width:900px;margin:35px auto;padding:55px 35px;border:10px double #b68b2c;border-radius:24px;text-align:center;background:linear-gradient(135deg,#fffdf4,#fff,#f0f7ff)"><div style="font-size:22px;color:#1e3a8a;font-weight:bold">ثانوية الأمير عبدالمجيد</div><div style="font-size:42px;color:#a87916;font-weight:900;margin:25px 0">شهادة شكر وتقدير</div><p style="font-size:20px">تُقدم هذه الشهادة إلى الطالب</p><h2 style="font-size:34px;color:#1e3a8a;margin:18px">${escapeHtml(st.name)}</h2><p style="font-size:18px">تقديراً لاجتهاده وحرصه على التحصيل الدراسي، وقد حقق تقدير</p><div style="display:inline-block;padding:14px 35px;margin:12px;border-radius:14px;background:${ev.bg};color:${ev.color};font-size:27px;font-weight:900">${ev.label} — ${total} من 60</div><p style="font-size:19px;line-height:2;margin:20px auto;max-width:700px">${ev.phrase}</p><div style="display:flex;justify-content:space-around;gap:25px;flex-wrap:wrap;margin-top:55px;font-weight:bold;line-height:2"><div>المعلم<br>أ/ عبدالعزيز الفيفي<br>التوقيع: أ/ عبدالعزيز الفيفي</div><div>مدير المدرسة<br>د/ عبدالله بن ظافر الشهري<br>ثانوية الأمير عبدالمجيد</div></div><div style="margin-top:25px;color:#a87916;font-weight:bold">✦ مع تمنياتنا بدوام التوفيق والنجاح ✦</div><div style="margin-top:18px;font-size:13px;color:#64748b">تاريخ الإصدار: ${issueDate}</div></section>`;
+            const issueDate=new Date().toLocaleDateString('ar-SA'); const content=`<section style="max-width:900px;margin:35px auto;padding:55px 35px;border:10px double #b68b2c;border-radius:24px;text-align:center;background:linear-gradient(135deg,#fffdf4,#fff,#f0f7ff)"><div style="font-size:22px;color:#1e3a8a;font-weight:bold">ثانوية الأمير عبدالمجيد</div><div style="font-size:42px;color:#a87916;font-weight:900;margin:25px 0">شهادة شكر وتقدير</div><p style="font-size:20px">تُقدم هذه الشهادة إلى الطالب</p><h2 style="font-size:34px;color:#1e3a8a;margin:18px">${escapeHtml(st.name)}</h2><p style="font-size:18px;line-height:2">تقديراً لجهدك ومحاولاتك وخطواتك نحو الأفضل؛ فكل تقدم تحرزه يستحق أن يُرى ويُقدّر.</p><div style="display:inline-block;padding:14px 35px;margin:12px;border-radius:14px;background:${ev.bg};color:${ev.color};font-size:27px;font-weight:900">${hasStudentGrades(studentId) ? `${ev.label} — ${total} من 60` : 'تقديراً لجهودك ومشاركتك'}</div><p style="font-size:19px;line-height:2.1;margin:20px auto;max-width:700px">${hasStudentGrades(studentId) ? ev.phrase : 'نؤمن أن في داخلك طاقة جميلة وأحلاماً تستحق السعي. واصل المحاولة، واحتفِ بكل خطوة تتقدم بها؛ فالمستقبل يُصنع بإصرار اليوم.'}</p><div style="display:flex;justify-content:space-around;gap:25px;flex-wrap:wrap;margin-top:55px;font-weight:bold;line-height:2"><div>المعلم<br>أ/ عبدالعزيز الفيفي<br>التوقيع: أ/ عبدالعزيز الفيفي</div><div>مدير المدرسة<br>د/ عبدالله بن ظافر الشهري<br>ثانوية الأمير عبدالمجيد</div></div><div style="margin-top:25px;color:#a87916;font-weight:bold">✦ مع تمنياتنا بدوام التوفيق والنجاح ✦</div><div style="margin-top:18px;font-size:13px;color:#64748b">تاريخ الإصدار: ${issueDate}</div></section>`;
             openGradeReportWindow('شهادة شكر وتقدير - '+st.name,content);
         }
         function openGradeAnalyticsModal() {
