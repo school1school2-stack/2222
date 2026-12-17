@@ -7135,7 +7135,39 @@ function deleteAchievementSection(cid,sid){if(!confirm('هل تريد حذف ه�
 async function addAchievementEvidence(cid,sid,files,input){const sec=getAchievementSection(cid,sid);if(!sec)return;const status=document.getElementById('achievementSaveStatus');for(const file of Array.from(files||[])){if(!file.type.startsWith('image/'))continue;try{if(status)status.textContent='جارٍ رفع الشواهد المصورة...';const ref=firebase.storage().ref(`teacher_achievement_portfolio/${Date.now()}_${file.name.replace(/[^\w.-]/g,'_')}`);const snap=await ref.put(file);const url=await snap.ref.getDownloadURL();sec.evidence.push({url,caption:file.name});}catch(e){console.error(e);alert('تعذر رفع الصورة إلى التخزين السحابي. تحقق من صلاحيات Firebase Storage.');break;}}if(input)input.value='';renderAchievementCategories();document.querySelectorAll('#achievementCategories .ap-category').forEach((el,i)=>{if(achievementData.categories[i]?.id===cid)el.querySelector('[id$="-body"]')?.classList.remove('hidden')});scheduleAchievementSave();}
 function updateAchievementEvidenceCaption(cid,sid,i,v){const s=getAchievementSection(cid,sid);if(s?.evidence[i]){s.evidence[i].caption=v;scheduleAchievementSave()}}
 function removeAchievementEvidence(cid,sid,i){const s=getAchievementSection(cid,sid);if(s){s.evidence.splice(i,1);renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');scheduleAchievementSave()}}
-function scheduleAchievementSave(){const status=document.getElementById('achievementSaveStatus');try{achievementData.frontMatter=achievementFrontMatter;achievementData.frontFields=achievementFrontFields;achievementData.clientUpdatedAt=Date.now();localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));if(status)status.textContent='حُفظت نسخة محلية؛ جارٍ المزامنة السحابية تلقائيًا...'}catch(e){if(status)status.textContent='تعذر حفظ النسخة المحلية؛ ستتم محاولة المزامنة السحابية...'}clearTimeout(achievementSaveTimer);achievementSaveTimer=setTimeout(saveAchievementPortfolio,650)}
+function scheduleAchievementSave(){
+ const status=document.getElementById('achievementSaveStatus');
+ try{
+  achievementData.frontMatter=achievementFrontMatter;
+  achievementData.frontFields=achievementFrontFields;
+  achievementData.clientUpdatedAt=Date.now();
+  localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));
+  if(status)status.textContent='تم حفظ التعديل على هذا الجهاز؛ جارٍ حفظه سحابيًا تلقائيًا...';
+ }catch(e){console.error('Achievement local save failed:',e);if(status)status.textContent='تعذر الحفظ المحلي؛ ستتم محاولة الحفظ السحابي...'}
+ clearTimeout(achievementSaveTimer);
+ achievementSaveTimer=setTimeout(()=>{saveAchievementPortfolio();},350);
+}
+// احتياط إضافي: أي كتابة أو لصق داخل نافذة ملف الإنجاز تطلق الحفظ التلقائي،
+// حتى لو لم يُنفذ أحد معالجات الحقول المباشرة لأي سبب.
+(function bindAchievementAutoSave(){
+ const bind=()=>{
+  const modal=document.getElementById('achievementPortfolioModal');
+  if(!modal||modal.dataset.autoSaveBound==='1')return;
+  modal.dataset.autoSaveBound='1';
+  const handle=event=>{
+   const el=event.target;
+   if(!el||!el.matches('input:not([type="file"]), textarea, select'))return;
+   // تترك فرصة لمعالج الحقل inline لتحديث البيانات أولاً.
+   setTimeout(()=>scheduleAchievementSave(),0);
+  };
+  modal.addEventListener('input',handle,true);
+  modal.addEventListener('change',handle,true);
+  modal.addEventListener('paste',event=>setTimeout(()=>{if(event.target&&modal.contains(event.target))scheduleAchievementSave()},0),true);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+})();
+// حفظ نسخة الجهاز فور مغادرة الصفحة كشبكة أمان، دون الاعتماد على زر يدوي.
+window.addEventListener('pagehide',()=>{try{achievementData.frontMatter=achievementFrontMatter;achievementData.frontFields=achievementFrontFields;localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));}catch(e){console.warn('Achievement pagehide backup failed:',e)}});
 let achievementSaveInFlight=false, achievementSaveRequested=false;
 async function saveAchievementPortfolio(){
  const status=document.getElementById('achievementSaveStatus');
