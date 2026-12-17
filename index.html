@@ -7065,6 +7065,9 @@ let achievementFrontFields=[
  ['professionalGrowth','النمو المهني','أضف الدورات ومجتمعات التعلم والزيارات الصفية وتواريخها.'],
  ['achievements','الإنجازات وشهادات الشكر','وثّق أبرز الإنجازات وشهادات الشكر.'],['evaluation','تقييم الملف وملاحظاته','أضف ملاحظات التقييم وما يحتاج إلى استكمال.']
 ];
+// Firestore لا يقبل مصفوفة متداخلة داخل مصفوفة؛ نحول حقول المقدمة إلى كائنات عند الإرسال ثم نعيدها لصيغتها الداخلية عند القراءة.
+function achievementFrontFieldsToCloud(fields){return (Array.isArray(fields)?fields:[]).map(f=>Array.isArray(f)?({key:String(f[0]??''),label:String(f[1]??''),placeholder:String(f[2]??'')}):({key:String(f.key??''),label:String(f.label??''),placeholder:String(f.placeholder??'')}));}
+function achievementFrontFieldsFromCloud(fields){return (Array.isArray(fields)?fields:[]).map(f=>Array.isArray(f)?[f[0],f[1],f[2]]:[f.key,f.label,f.placeholder]);}
 let achievementFrontMatter={intro:'الحمد لله الذي بنعمته تتم الصالحات. أضع بين أيديكم ملف إنجازي المهني، وهو سجل توثيقي يجمع أبرز ممارساتي التعليمية وأعمالي ومبادراتي وشواهدي؛ بهدف إبراز الجهود المبذولة في تحسين نواتج التعلم، وتطوير الأداء المهني، وتعزيز البيئة التعليمية. وأسأل الله أن يكون هذا الملف شاهدًا على عمل نافع وأثر طيب.',vision:'الارتقاء بالأداء التعليمي للمتعلمين من خلال تطوير أساليب التدريس، ودعم المشاركة الفاعلة في الأنشطة والمبادرات، وتنمية العلاقات الإيجابية، وتحفيز الإبداع والتنافس البنّاء.',mission:'تقديم تعليم نوعي يركز على المتعلم، ويعزز المشاركة الفاعلة، ويراعي الفروق الفردية، ويسهم في بناء شخصية متوازنة قادرة على التعلم المستمر وخدمة المجتمع.',values:'الابتكار، الفاعلية، العمل بروح الفريق، الإبداع، التفوق، التطور المستمر، الشفافية، والتميز.',tasks:'',timetable:'',subjectGoals:'',curriculum:'',remedial:'',assessmentTools:'',tests:'',assessmentPlan:'',reviewPlan:'',strategies:'',professionalGrowth:'',achievements:'',evaluation:'',cv:{name:'',specialty:'',school:'',qualification:'',experience:'',phone:'',email:''}};
 function renderAchievementFrontMatter(){const host=document.getElementById('achievementFrontMatter');if(!host)return;const cv=achievementFrontMatter.cv||(achievementFrontMatter.cv={});if(cv.contact){if(String(cv.contact).includes('@'))cv.email=cv.email||cv.contact;else cv.phone=cv.phone||cv.contact;delete cv.contact;}const fields=[['name','الاسم'],['specialty','التخصص'],['school','المدرسة'],['qualification','المؤهل العلمي'],['experience','سنوات الخبرة'],['phone','رقم الجوال'],['email','البريد الإلكتروني']];let html=`<section class="ap-front-card md:col-span-2"><h4 class="font-black text-slate-800 mb-2">السيرة الذاتية والبيانات الشخصية</h4><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${fields.map(([k,label])=>`<label class="text-xs font-bold text-slate-600">${label}<input class="ap-field mt-1" type="${k==='email'?'email':'text'}" inputmode="${k==='phone'?'tel':'text'}" value="${apEsc(apArabicDigits(cv[k]||''))}" onchange="updateAchievementCV('${k}',this.value)"></label>`).join('')}</div></section>`;html+=achievementFrontFields.map(([key,label,ph])=>`<section class="ap-front-card ${['intro','vision','mission','values'].includes(key)?'md:col-span-2':''}"><div class="flex items-center justify-between gap-2"><label class="ap-label">${apEsc(label)}</label><div class="flex gap-1 shrink-0"><button type="button" class="text-xs rounded-lg bg-slate-100 px-2 py-1 text-slate-700" onclick="renameAchievementFrontField('${key}')">تغيير المسمى</button><button type="button" class="text-xs rounded-lg bg-rose-50 px-2 py-1 text-rose-700" onclick="deleteAchievementFrontField('${key}')">حذف</button></div></div><textarea class="ap-field" rows="${key==='intro'?4:3}" placeholder="${apEsc(ph)}" onchange="updateAchievementFront('${key}',this.value)">${apEsc(apArabicDigits(achievementFrontMatter[key]||''))}</textarea></section>`).join('');host.innerHTML=html;localizeAchievementNumbers(host);}
 
@@ -7088,6 +7091,7 @@ async function loadAchievementPortfolio(){
   const snap=await db.collection('school_settings').doc('teacher_achievement_portfolio').get();
   cloudReadOk=true;
   cloud=snap.exists?(snap.data().portfolio||null):null;
+  if(cloud&&Array.isArray(cloud.frontFields))cloud={...cloud,frontFields:achievementFrontFieldsFromCloud(cloud.frontFields)};
   if(cloud&&Array.isArray(cloud.categories)){
    achievementData=cloud;
    if(local&&Array.isArray(local.categories)&&Number(local.clientUpdatedAt||0)>Number(cloud.clientUpdatedAt||0)){
@@ -7145,7 +7149,9 @@ async function saveAchievementPortfolio(){
   achievementData.frontFields=achievementFrontFields;
   achievementData.clientUpdatedAt=Date.now();
   const payload=JSON.parse(JSON.stringify(achievementData));
-  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(payload));}catch(localError){console.warn('Achievement local backup failed:',localError);}
+  // صيغة Firestore: كائنات داخل المصفوفة بدل مصفوفات متداخلة.
+  payload.frontFields=achievementFrontFieldsToCloud(achievementFrontFields);
+  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));}catch(localError){console.warn('Achievement local backup failed:',localError);}
   if(status)status.textContent='جارٍ إرسال ملف الإنجاز إلى السحابة...';
   const ref=db.collection('school_settings').doc('teacher_achievement_portfolio');
   await ref.set({portfolio:payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),clientUpdatedAt:payload.clientUpdatedAt},{merge:true});
