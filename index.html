@@ -7116,6 +7116,52 @@ async function loadAchievementPortfolio(){
  if(achievementFrontMatter.cv.contact){const old=achievementFrontMatter.cv.contact;if(String(old).includes('@'))achievementFrontMatter.cv.email=achievementFrontMatter.cv.email||old;else achievementFrontMatter.cv.phone=achievementFrontMatter.cv.phone||old;delete achievementFrontMatter.cv.contact;}
  achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();
  if(cloudReadOk&&cloud&&Array.isArray(cloud.categories)&&Number(achievementData.clientUpdatedAt||0)<=Number(cloud.clientUpdatedAt||0)&&status)status.textContent='تم تحميل ملف الإنجاز من السحابة بنجاح.';
+ startAchievementRealtimeSync();
+}
+// مزامنة لحظية لملف الإنجاز بين جميع الأجهزة عبر Firestore.
+let achievementRealtimeUnsubscribe=null, achievementPendingRemote=null;
+function applyAchievementRemotePortfolio(remote){
+ if(!remote||!Array.isArray(remote.categories))return;
+ achievementData=remote;
+ achievementFrontFields=Array.isArray(remote.frontFields)?remote.frontFields:achievementFrontFields;
+ achievementFrontMatter={...achievementFrontMatter,...(remote.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((remote.frontMatter||{}).cv||{})}};
+ try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(remote));}catch(e){console.warn('Achievement remote cache update failed:',e)}
+ renderAchievementFrontMatter();
+ renderAchievementCategories();
+ const status=document.getElementById('achievementSaveStatus');
+ if(status)status.textContent='تم استلام آخر تحديث من الجهاز الآخر تلقائيًا ☁️';
+}
+function startAchievementRealtimeSync(){
+ if(achievementRealtimeUnsubscribe||!db||!db.collection)return;
+ try{
+  achievementRealtimeUnsubscribe=db.collection('school_settings').doc('teacher_achievement_portfolio').onSnapshot(snapshot=>{
+   if(!snapshot||!snapshot.exists)return;
+   let remote=snapshot.data()?.portfolio;
+   if(!remote||!Array.isArray(remote.categories))return;
+   if(Array.isArray(remote.frontFields))remote={...remote,frontFields:achievementFrontFieldsFromCloud(remote.frontFields)};
+   const remoteVersion=Number(remote.clientUpdatedAt||0);
+   const localVersion=Number(achievementData.clientUpdatedAt||0);
+   if(remoteVersion<=localVersion)return; // تجاهل صدى الحفظ الصادر من هذا الجهاز.
+   if(achievementSaveInFlight||achievementSaveTimer){achievementPendingRemote=remote;return;}
+   const modal=document.getElementById('achievementPortfolioModal');
+   const active=modal&&modal.contains(document.activeElement)&&document.activeElement.matches('input:not([type="file"]),textarea,select');
+   if(active){achievementPendingRemote=remote;return;}
+   applyAchievementRemotePortfolio(remote);
+  },error=>{
+   console.error('Achievement realtime listener error:',error);
+   const status=document.getElementById('achievementSaveStatus');
+   if(status)status.textContent='الحفظ السحابي يعمل، لكن تعذّر استقبال التحديثات المباشرة؛ تحقق من الاتصال.';
+  });
+  const modal=document.getElementById('achievementPortfolioModal');
+  if(modal&&!modal.dataset.realtimeFocusBound){
+   modal.dataset.realtimeFocusBound='1';
+   modal.addEventListener('focusout',()=>setTimeout(()=>{
+    if(!achievementPendingRemote)return;
+    const active=modal.contains(document.activeElement)&&document.activeElement.matches('input:not([type="file"]),textarea,select');
+    if(!active&&!achievementSaveInFlight){const pending=achievementPendingRemote;achievementPendingRemote=null;if(Number(pending.clientUpdatedAt||0)>Number(achievementData.clientUpdatedAt||0))applyAchievementRemotePortfolio(pending);}
+   },80));
+  }
+ }catch(e){console.error('Could not start achievement realtime sync:',e)}
 }
 function renderAchievementCategories(){const host=document.getElementById('achievementCategories');if(!host)return;host.innerHTML=(achievementData.categories||[]).map((cat,ci)=>`<article class="ap-category"><button class="ap-cat-head" type="button" onclick="toggleAchievementCategory('${cat.id}')"><span class="ap-color" style="background:${apEsc(cat.color||achievementColors[ci%achievementColors.length])}"></span><span class="flex-1 min-w-0"><b class="block text-base text-slate-900">${apEsc(cat.name)}</b><small class="text-slate-500">${cat.sections.length} أقسام / ${cat.sections.reduce((n,x)=>n+(x.evidence||[]).length,0)} شواهد</small></span><i class="fa-solid fa-chevron-down text-slate-400"></i></button><div id="${cat.id}-body" class="hidden px-3 pb-4"><div class="flex flex-wrap justify-between gap-2"><button onclick="addAchievementSection('${cat.id}')" class="rounded-lg bg-teal-700 text-white px-3 py-2 text-xs font-black">+ إضافة قسم</button><button onclick="renameAchievementCategory('${cat.id}')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">تعديل اسم المجال</button></div>${cat.sections.map((sec,si)=>renderAchievementSection(cat,sec,si)).join('')||'<p class="text-xs text-slate-400 text-center py-5">لم تتم إضافة أقسام بعد.</p>'}</div></article>`).join('');localizeAchievementNumbers(host);}
 function toggleAchievementFrontMatter(){const wrap=document.getElementById('achievementFrontMatterWrap');const btn=wrap?.previousElementSibling; if(!wrap)return;const opening=wrap.classList.contains('hidden');wrap.classList.toggle('hidden');btn?.setAttribute('aria-expanded',String(opening));document.getElementById('achievementFrontMatterChevron')?.classList.toggle('rotate-180',opening)}
@@ -7193,6 +7239,7 @@ async function saveAchievementPortfolio(){
   if(!saved||Number(saved.clientUpdatedAt||0)!==Number(payload.clientUpdatedAt))throw new Error('تم الإرسال لكن تعذر تأكيد تطابق النسخة المحفوظة عند إعادة القراءة.');
   if(status)status.textContent='تم حفظ ملف الإنجاز والتحقق من وجوده في السحابة بنجاح ☁️';
   try{if(typeof showToast==='function')showToast('تم حفظ ملف الإنجاز والتحقق من السحابة','success')}catch(toastError){console.warn('Achievement toast failed:',toastError)}
+  if(achievementPendingRemote&&Number(achievementPendingRemote.clientUpdatedAt||0)>Number(achievementData.clientUpdatedAt||0)){const pending=achievementPendingRemote;achievementPendingRemote=null;setTimeout(()=>{if(!achievementSaveInFlight)applyAchievementRemotePortfolio(pending);else achievementPendingRemote=pending;},100);}
   return true;
  }catch(e){
   console.error('Save/verify achievement portfolio error:',e);
