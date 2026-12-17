@@ -1763,9 +1763,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         };
 
         let selectedCardColors = {
-            title: 'white',
-            homework: 'white',
-            note: 'white'
+            title: 'indigo',
+            homework: 'emerald',
+            note: 'amber'
         };
 
         let isReadOnly = false; 
@@ -2730,15 +2730,18 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
             const hasTitle = Boolean(titleText && titleText.trim() !== '');
             titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
-            applyCardTheme('lessonTitleCard', 'lessonTitleLabel', 'displayLessonTitle', 'lessonTitleIconBox', lessonObj.titleColor || 'white', hasTitle);
+            applyCardTheme('lessonTitleCard', 'lessonTitleLabel', 'displayLessonTitle', 'lessonTitleIconBox',
+                hasDistributed ? 'indigo' : (lessonObj.titleColor || 'indigo'), hasTitle);
 
             const hasHw = Boolean(homeworkText && homeworkText.trim() !== '');
             hwEl.textContent = hasHw ? homeworkText : (isReadOnly ? 'لا توجد مهمة محددة' : 'اضغط لتحديد المهمة / الواجب...');
-            applyCardTheme('lessonHomeworkCard', 'lessonHomeworkLabel', 'displayLessonHomework', 'lessonHomeworkIconBox', lessonObj.homeworkColor || 'white', hasHw);
+            applyCardTheme('lessonHomeworkCard', 'lessonHomeworkLabel', 'displayLessonHomework', 'lessonHomeworkIconBox',
+                hasDistributed ? 'emerald' : (lessonObj.homeworkColor || 'emerald'), hasHw);
 
             const hasNote = Boolean(noteText && noteText.trim() !== '');
             noteEl.textContent = hasNote ? noteText : (isReadOnly ? 'لا توجد ملاحظات' : 'اضغط لإضافة ملاحظة للطلاب...');
-            applyCardTheme('lessonNoteCard', 'lessonNoteLabel', 'displayLessonNote', 'lessonNoteIconBox', lessonObj.noteColor || 'white', hasNote);
+            applyCardTheme('lessonNoteCard', 'lessonNoteLabel', 'displayLessonNote', 'lessonNoteIconBox',
+                hasDistributed ? 'amber' : (lessonObj.noteColor || 'amber'), hasNote);
 
             [titleEl, hwEl, noteEl].forEach(el => {
                 el.classList.remove('truncate');
@@ -2770,9 +2773,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.getElementById('lessonHomeworkInput').value = existing.homework || '';
             document.getElementById('lessonNoteInput').value = existing.note || '';
 
-            selectCardColor('title', existing.titleColor || 'white');
-            selectCardColor('homework', existing.homeworkColor || 'white');
-            selectCardColor('note', existing.noteColor || 'white');
+            selectCardColor('title', existing.titleColor || 'indigo');
+            selectCardColor('homework', existing.homeworkColor || 'emerald');
+            selectCardColor('note', existing.noteColor || 'amber');
 
             document.getElementById('lessonEditModal').classList.remove('hidden');
             updateFloatingClockVisibility();
