@@ -1158,9 +1158,25 @@
       <div class="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-6xl mx-auto my-2 overflow-hidden">
         <div class="bg-gradient-to-l from-slate-900 via-indigo-950 to-teal-800 text-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center text-2xl"><i class="fa-solid fa-book-open"></i></div><div><h2 class="text-xl font-black">ملف الإنجاز</h2><p class="text-xs text-slate-200">توثيق شامل للممارسات والشواهد التعليمية</p></div></div>
-          <div class="flex flex-wrap gap-2"><button onclick="printAchievementPortfolio()" class="rounded-xl bg-amber-400 text-slate-950 px-4 py-2 font-black text-sm"><i class="fa-solid fa-file-pdf ml-1"></i> طباعة / PDF A4</button><button onclick="closeAchievementPortfolio()" class="text-white text-2xl px-2" aria-label="إغلاق">×</button></div>
+          <div class="flex flex-wrap items-center gap-2"><button onclick="printAchievementPortfolio()" class="rounded-xl bg-amber-400 text-slate-950 px-4 py-2 font-black text-sm"><i class="fa-solid fa-file-pdf ml-1"></i> إخراج / PDF A4</button><button onclick="closeAchievementPortfolio()" class="text-white text-2xl px-2" aria-label="إغلاق">×</button></div>
         </div>
         <div class="p-3 sm:p-5">
+          <section class="mb-5 rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm" aria-label="إعدادات إخراج ملف الإنجاز">
+            <div class="flex items-center gap-2 mb-3"><span class="text-xl">🎨</span><div><h3 class="font-black text-slate-800">تنسيق ملف الإنجاز عند الإخراج</h3><p class="text-xs text-slate-500">اختر الخط والثيم، وستُطبق الاختيارات على نسخة الطباعة وPDF فقط.</p></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-sm font-bold text-slate-700">نوع الخط
+                <select id="achievementOutputFont" class="ap-field mt-1" onchange="saveAchievementOutputPrefs()">
+                  <option value="noto">نسخ أنيق – Noto Naskh Arabic</option><option value="amiri">أميري – Amiri</option><option value="cairo">القاهرة – Cairo</option><option value="tajawal">تجوال – Tajawal</option><option value="traditional">تقليدي – Traditional Arabic</option><option value="tahoma">Tahoma</option><option value="arial">Arial</option>
+                </select>
+              </label>
+              <label class="text-sm font-bold text-slate-700">ثيم التصميم
+                <select id="achievementOutputTheme" class="ap-field mt-1" onchange="saveAchievementOutputPrefs()">
+                  <option value="classic">كلاسيكي فاخر – كحلي وذهبي</option><option value="emerald">أخضر زمردي</option><option value="burgundy">عنابي ملكي</option><option value="blue">أزرق احترافي</option><option value="minimal">أبيض ورمادي هادئ</option>
+                </select>
+              </label>
+            </div>
+            <div id="achievementThemePreview" class="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold" aria-live="polite"></div>
+          </section>
           <div class="mb-5 rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-4">
             <button type="button" onclick="toggleAchievementFrontMatter()" aria-expanded="false" aria-controls="achievementFrontMatterWrap" class="w-full flex items-center justify-between gap-3 text-right">
               <span><span class="block font-black text-slate-900">📘 مقدمة الملف والبيانات الأساسية</span><span class="block text-xs text-slate-500 mt-1">اضغط لفتح المقدمة والسيرة الذاتية وتعديل البيانات.</span></span>
@@ -7081,7 +7097,7 @@ function updateAchievementCV(key,value){achievementFrontMatter.cv=achievementFro
 let achievementSaveTimer=null, achievementLoaded=false;
 function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{const digits='٠١٢٣٤٥٦٧٨٩';const persian='۰۱۲۳۴۵۶۷۸۹';const i=digits.indexOf(d);return String(i>=0?i:persian.indexOf(d));});}
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
+function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
 async function loadAchievementPortfolio(){
  const status=document.getElementById('achievementSaveStatus');
@@ -7254,7 +7270,69 @@ async function saveAchievementPortfolio(){
   if(achievementSaveRequested){achievementSaveRequested=false;clearTimeout(achievementSaveTimer);achievementSaveTimer=setTimeout(saveAchievementPortfolio,250);}
  }
 }
-function printAchievementPortfolio(){const area=document.getElementById('achievementPrintArea');let html=`<div style="font-family:Arial,sans-serif;color:#172033"><header style="text-align:center;border-bottom:3px solid #334155;padding:0 0 12px;margin-bottom:18px"><h1 style="font-size:25px;margin:0 0 6px">ملف الإنجاز المهني</h1><p style="margin:0">توثيق شامل للممارسات التعليمية</p><p style="margin:6px 0 0;font-size:12px">إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد</p></header>`;html+=`<h2 style="font-size:20px;border-bottom:2px solid #c99b3b;padding:8px 0">المقدمة والبيانات الأساسية</h2>`;const cv=achievementFrontMatter.cv||{};html+=`<section class="ap-print-section" style="padding:12px;border:1px solid #d6d3d1;border-radius:10px;margin:10px 0"><h3>السيرة الذاتية</h3><table style="width:100%;font-size:12px;border-collapse:collapse">${[['الاسم',cv.name],['التخصص',cv.specialty],['المدرسة',cv.school],['المؤهل العلمي',cv.qualification],['سنوات الخبرة',cv.experience],['رقم الجوال',cv.phone],['البريد الإلكتروني',cv.email]].filter(x=>x[1]).map(x=>`<tr><th style="text-align:right;padding:5px;border-bottom:1px solid #ddd;width:30%">${x[0]}</th><td style="padding:5px;border-bottom:1px solid #ddd">${apEsc(x[1])}</td></tr>`).join('')}</table></section>`;for(const [key,label] of achievementFrontFields){const val=achievementFrontMatter[key];if(val)html+=`<section class="ap-print-section" style="padding:12px;border:1px solid #e2e8f0;border-radius:10px;margin:10px 0"><h3 style="font-size:15px;margin:0 0 7px;color:#243b53">${apEsc(label)}</h3><p style="font-size:12px;line-height:1.9;white-space:pre-wrap">${apEsc(val)}</p></section>`}html+=`<h2 style="font-size:20px;border-bottom:2px solid #c99b3b;padding:8px 0;page-break-before:always">مجالات الإنجاز والشواهد</h2>`;for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 style="font-size:19px;border-right:7px solid ${c.color};padding:8px 12px;background:#f1f5f9;margin:18px 0 10px">${apEsc(c.name)}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section" style="border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:10px 0"><h3 style="font-size:16px;margin:0 0 8px">${apEsc(sec.name)}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.8;margin:5px 0"><b>${x[0]}:</b> ${apEsc(x[1]).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).map(ev=>`<div style="width:46%;border:1px solid #ddd;padding:5px"><img src="${apEsc(ev.url)}" style="width:100%;max-height:125mm;object-fit:contain"><p style="font-size:10px;text-align:center">${apEsc(ev.caption||'شاهد')}</p></div>`).join('')}</div></article>`}}html+='</div>';html=apArabicDigits(html);area.innerHTML=html;area.classList.remove('hidden');window.print();setTimeout(()=>area.classList.add('hidden'),1000)}
+const achievementOutputThemes={
+ classic:{name:'كلاسيكي فاخر',primary:'#26364f',accent:'#b68a3a',soft:'#f5f0e5',border:'#d8c8a5',text:'#263244'},
+ emerald:{name:'أخضر زمردي',primary:'#145b4a',accent:'#b58b45',soft:'#eaf4ef',border:'#b8d7c8',text:'#183b32'},
+ burgundy:{name:'عنابي ملكي',primary:'#702d43',accent:'#c29a62',soft:'#f7edf0',border:'#e0c2cc',text:'#422431'},
+ blue:{name:'أزرق احترافي',primary:'#174a78',accent:'#4c91b8',soft:'#edf5fa',border:'#c4d9e8',text:'#19364d'},
+ minimal:{name:'أبيض ورمادي هادئ',primary:'#414b57',accent:'#7b8794',soft:'#f4f5f6',border:'#d9dde1',text:'#303943'}
+};
+const achievementOutputFonts={
+ noto:"'Noto Naskh Arabic', 'Traditional Arabic', serif",amiri:"'Amiri', 'Traditional Arabic', serif",cairo:"'Cairo', Tahoma, sans-serif",tajawal:"'Tajawal', Tahoma, sans-serif",traditional:"'Traditional Arabic', serif",tahoma:'Tahoma, sans-serif',arial:'Arial, sans-serif'
+};
+function saveAchievementOutputPrefs(){
+ const font=document.getElementById('achievementOutputFont')?.value||'noto';
+ const theme=document.getElementById('achievementOutputTheme')?.value||'classic';
+ try{localStorage.setItem('achievement_output_preferences',JSON.stringify({font,theme}))}catch(e){}
+ renderAchievementOutputPreview();
+}
+function loadAchievementOutputPrefs(){
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem('achievement_output_preferences')||'{}')||{}}catch(e){}
+ const font=document.getElementById('achievementOutputFont'),theme=document.getElementById('achievementOutputTheme');
+ if(font&&achievementOutputFonts[prefs.font])font.value=prefs.font;
+ if(theme&&achievementOutputThemes[prefs.theme])theme.value=prefs.theme;
+ renderAchievementOutputPreview();
+}
+function renderAchievementOutputPreview(){
+ const host=document.getElementById('achievementThemePreview');if(!host)return;
+ const key=document.getElementById('achievementOutputTheme')?.value||'classic',t=achievementOutputThemes[key]||achievementOutputThemes.classic;
+ host.innerHTML=`<span class="text-slate-500">معاينة ألوان الثيم:</span><span class="inline-block rounded-lg px-3 py-2 text-white" style="background:${t.primary}">عنوان رئيسي</span><span class="inline-block rounded-lg px-3 py-2" style="background:${t.soft};color:${t.text};border:1px solid ${t.border}">قسم ومحتوى</span><span class="inline-block rounded-lg px-3 py-2" style="background:${t.accent};color:white">لمسة تميّز</span>`;
+}
+function printAchievementPortfolio(){
+ const area=document.getElementById('achievementPrintArea');
+ const fontKey=document.getElementById('achievementOutputFont')?.value||'noto';
+ const themeKey=document.getElementById('achievementOutputTheme')?.value||'classic';
+ const font=achievementOutputFonts[fontKey]||achievementOutputFonts.noto;
+ const theme=achievementOutputThemes[themeKey]||achievementOutputThemes.classic;
+ const css=`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
+ #achievementPrintArea{font-family:${font};color:${theme.text};direction:rtl;text-align:right;font-size:13px;line-height:1.9}
+ #achievementPrintArea .ap-out-header{border-bottom:4px solid ${theme.accent};padding:0 0 14px;margin-bottom:20px;text-align:center}
+ #achievementPrintArea .ap-out-header h1{font-size:27px;color:${theme.primary};margin:0 0 5px;font-weight:900}
+ #achievementPrintArea .ap-out-header p{margin:3px 0;color:${theme.text}}
+ #achievementPrintArea .ap-out-title{font-size:20px;color:${theme.primary};border-bottom:2px solid ${theme.accent};padding:8px 0;margin:18px 0 12px}
+ #achievementPrintArea .ap-out-card{padding:13px;border:1px solid ${theme.border};border-radius:11px;margin:10px 0;background:${theme.soft}}
+ #achievementPrintArea .ap-out-card h3{font-size:16px;color:${theme.primary};margin:0 0 7px;font-weight:800}
+ #achievementPrintArea .ap-out-category{font-size:19px;color:${theme.primary};border-right:7px solid ${theme.accent};padding:8px 12px;background:${theme.soft};margin:18px 0 10px}
+ #achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid;border:1px solid ${theme.border};border-radius:10px;padding:12px;margin:10px 0;background:white}
+ #achievementPrintArea table{width:100%;font-size:12px;border-collapse:collapse}
+ #achievementPrintArea th,#achievementPrintArea td{padding:6px;border-bottom:1px solid ${theme.border};text-align:right}
+ #achievementPrintArea img{max-width:100%;max-height:150mm;object-fit:contain}
+ @media print{body *{visibility:hidden!important}#achievementPrintArea,#achievementPrintArea *{visibility:visible!important}#achievementPrintArea{display:block!important;position:absolute;inset:0;width:100%;padding:0;margin:0;background:white!important}#achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid}@page{size:A4;margin:14mm}}
+ `;
+ let html=`<style>${css}</style><div class="ap-out-document"><header class="ap-out-header"><h1>ملف الإنجاز المهني</h1><p>توثيق شامل للممارسات التعليمية</p><p style="font-size:12px">إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد</p></header>`;
+ html+=`<h2 class="ap-out-title">المقدمة والبيانات الأساسية</h2>`;
+ const cv=achievementFrontMatter.cv||{};
+ html+=`<section class="ap-out-card"><h3>السيرة الذاتية</h3><table>${[['الاسم',cv.name],['التخصص',cv.specialty],['المدرسة',cv.school],['المؤهل العلمي',cv.qualification],['سنوات الخبرة',cv.experience],['رقم الجوال',cv.phone],['البريد الإلكتروني',cv.email]].filter(x=>x[1]).map(x=>`<tr><th style="width:30%">${x[0]}</th><td>${apEsc(x[1])}</td></tr>`).join('')}</table></section>`;
+ for(const [key,label] of achievementFrontFields){const val=achievementFrontMatter[key];if(val)html+=`<section class="ap-out-card"><h3>${apEsc(label)}</h3><p style="white-space:pre-wrap;margin:0">${apEsc(val)}</p></section>`}
+ html+=`<h2 class="ap-out-title" style="page-break-before:always">مجالات الإنجاز والشواهد</h2>`;
+ for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 class="ap-out-category">${apEsc(c.name)}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section"><h3 style="font-size:16px;color:${theme.primary};margin:0 0 8px">${apEsc(sec.name)}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.9;margin:5px 0"><b style="color:${theme.primary}">${x[0]}:</b> ${apEsc(x[1]).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).map(ev=>`<div style="width:46%;border:1px solid ${theme.border};padding:6px;border-radius:8px"><img src="${apEsc(ev.url)}" style="width:100%;max-height:125mm;object-fit:contain"><p style="font-size:10px;text-align:center;margin:4px 0 0">${apEsc(ev.caption||'شاهد')}</p></div>`).join('')}</div></article>`}}
+ html+='</div>';area.innerHTML=apArabicDigits(html);area.classList.remove('hidden');
+ // ننتظر تحميل الخطوط والصور قبل فتح نافذة الطباعة قدر الإمكان.
+ const doPrint=()=>window.print();
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setTimeout(doPrint,150)).catch(()=>setTimeout(doPrint,250));else setTimeout(doPrint,250);
+ setTimeout(()=>area.classList.add('hidden'),1800);
+}
+
 </script>
 </body>
 </html>
