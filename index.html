@@ -1199,6 +1199,26 @@
               </label>
             </div>
             <div id="achievementThemePreview" class="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold" aria-live="polite"></div>
+            <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div><h4 class="font-black text-slate-800">التحكم في أحجام الخطوط</h4><p class="text-xs text-slate-500">تُطبق الأحجام على المعاينة والطباعة وملف PDF فقط.</p></div>
+                <button type="button" onclick="resetAchievementOutputSizes()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-100">↺ استعادة الافتراضي</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <label class="block text-xs font-bold text-slate-700">عنوان المجال الرئيسي <output id="achievementCategorySizeValue" class="text-indigo-700">18</output> px
+                  <input id="achievementCategorySize" type="range" min="15" max="28" step="1" value="18" class="w-full mt-2" oninput="updateAchievementOutputSizes()">
+                </label>
+                <label class="block text-xs font-bold text-slate-700">عنوان القسم الفرعي <output id="achievementSectionSizeValue" class="text-indigo-700">16</output> px
+                  <input id="achievementSectionSize" type="range" min="13" max="24" step="1" value="16" class="w-full mt-2" oninput="updateAchievementOutputSizes()">
+                </label>
+                <label class="block text-xs font-bold text-slate-700">النصوص والشروحات <output id="achievementBodySizeValue" class="text-indigo-700">12</output> px
+                  <input id="achievementBodySize" type="range" min="10" max="18" step="1" value="12" class="w-full mt-2" oninput="updateAchievementOutputSizes()">
+                </label>
+                <label class="block text-xs font-bold text-slate-700">بيانات الشواهد <output id="achievementEvidenceSizeValue" class="text-indigo-700">10</output> px
+                  <input id="achievementEvidenceSize" type="range" min="9" max="16" step="1" value="10" class="w-full mt-2" oninput="updateAchievementOutputSizes()">
+                </label>
+              </div>
+            </div>
           </section>
           <div class="mb-5 rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-4">
             <button type="button" onclick="toggleAchievementFrontMatter()" aria-expanded="false" aria-controls="achievementFrontMatterWrap" class="w-full flex items-center justify-between gap-3 text-right">
@@ -7391,10 +7411,25 @@ const achievementOutputThemes={
 const achievementOutputFonts={
  noto:"'Noto Naskh Arabic', 'Traditional Arabic', serif",amiri:"'Amiri', 'Traditional Arabic', serif",cairo:"'Cairo', Tahoma, sans-serif",tajawal:"'Tajawal', Tahoma, sans-serif",traditional:"'Traditional Arabic', serif",tahoma:'Tahoma, sans-serif',arial:'Arial, sans-serif'
 };
+const achievementDefaultOutputSizes={category:18,section:16,body:12,evidence:10};
+function getAchievementOutputSizes(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem('achievement_output_preferences')||'{}')||{}}catch(e){}
+ return Object.fromEntries(Object.entries(achievementDefaultOutputSizes).map(([k,v])=>[k,Math.max(k==='category'?15:k==='section'?13:k==='body'?10:9,Math.min(k==='category'?28:k==='section'?24:k==='body'?18:16,Number(saved.sizes?.[k]??v)||v))]));
+}
+function updateAchievementOutputSizes(){
+ const sizes={category:Number(document.getElementById('achievementCategorySize')?.value||18),section:Number(document.getElementById('achievementSectionSize')?.value||16),body:Number(document.getElementById('achievementBodySize')?.value||12),evidence:Number(document.getElementById('achievementEvidenceSize')?.value||10)};
+ for(const [key,value] of Object.entries(sizes)){const output=document.getElementById('achievement'+key.charAt(0).toUpperCase()+key.slice(1)+'SizeValue');if(output)output.value=value; if(output)output.textContent=value;}
+ saveAchievementOutputPrefs();
+}
+function resetAchievementOutputSizes(){
+ for(const [key,value] of Object.entries(achievementDefaultOutputSizes)){const input=document.getElementById('achievement'+key.charAt(0).toUpperCase()+key.slice(1)+'Size');if(input)input.value=value;}
+ updateAchievementOutputSizes();
+}
 function saveAchievementOutputPrefs(){
  const font=document.getElementById('achievementOutputFont')?.value||'noto';
  const theme=document.getElementById('achievementOutputTheme')?.value||'classic';
- try{localStorage.setItem('achievement_output_preferences',JSON.stringify({font,theme}))}catch(e){}
+ const sizes={category:Number(document.getElementById('achievementCategorySize')?.value||18),section:Number(document.getElementById('achievementSectionSize')?.value||16),body:Number(document.getElementById('achievementBodySize')?.value||12),evidence:Number(document.getElementById('achievementEvidenceSize')?.value||10)};
+ try{localStorage.setItem('achievement_output_preferences',JSON.stringify({font,theme,sizes}))}catch(e){}
  renderAchievementOutputPreview();
 }
 function loadAchievementOutputPrefs(){
@@ -7402,6 +7437,8 @@ function loadAchievementOutputPrefs(){
  const font=document.getElementById('achievementOutputFont'),theme=document.getElementById('achievementOutputTheme');
  if(font&&achievementOutputFonts[prefs.font])font.value=prefs.font;
  if(theme&&achievementOutputThemes[prefs.theme])theme.value=prefs.theme;
+ const sizes={...achievementDefaultOutputSizes,...(prefs.sizes||{})};
+ for(const [key,value] of Object.entries(sizes)){const input=document.getElementById('achievement'+key.charAt(0).toUpperCase()+key.slice(1)+'Size');const output=document.getElementById('achievement'+key.charAt(0).toUpperCase()+key.slice(1)+'SizeValue');if(input)input.value=value;if(output){output.value=value;output.textContent=value;}}
  renderAchievementOutputPreview();
 }
 function renderAchievementOutputPreview(){
@@ -7414,6 +7451,7 @@ function buildAchievementPortfolioOutput(){
  const themeKey=document.getElementById('achievementOutputTheme')?.value||'classic';
  const font=achievementOutputFonts[fontKey]||achievementOutputFonts.noto;
  const theme=achievementOutputThemes[themeKey]||achievementOutputThemes.classic;
+ const sizes=getAchievementOutputSizes();
  const css=`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
  *{box-sizing:border-box}body{margin:0;background:#eef2f7;padding:22px;font-family:${font},Tahoma,Arial,sans-serif;color:${theme.text}}
  #achievementPrintArea{font-family:${font},Tahoma,Arial,sans-serif;color:${theme.text};direction:rtl;text-align:right;font-size:13px;line-height:1.75;background:#fff;max-width:210mm;min-height:297mm;margin:0 auto;padding:10mm;box-shadow:0 5px 25px #0f172a22}
@@ -7427,6 +7465,16 @@ function buildAchievementPortfolioOutput(){
  #achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid;border:1px solid ${theme.border};border-radius:10px;padding:8px;margin:6px 0;background:white}
  #achievementPrintArea table{width:100%;font-size:12px;border-collapse:collapse}
  #achievementPrintArea th,#achievementPrintArea td{padding:6px;border-bottom:1px solid ${theme.border};text-align:right}
+ #achievementPrintArea .ap-out-category{font-size:${sizes.category}px!important}
+ #achievementPrintArea .ap-print-section>h3{font-size:${sizes.section}px!important}
+ #achievementPrintArea .ap-out-header h1{font-size:${Math.max(20,sizes.category+9)}px!important}
+ #achievementPrintArea .ap-out-title{font-size:${Math.max(16,sizes.section+4)}px!important}
+ #achievementPrintArea .ap-print-section p,
+ #achievementPrintArea .ap-out-card p,
+ #achievementPrintArea .ap-out-card table,
+ #achievementPrintArea .ap-print-section table{font-size:${sizes.body}px!important}
+ #achievementPrintArea .ap-out-evidence p,
+ #achievementPrintArea .ap-out-evidence figcaption{font-size:${sizes.evidence}px!important}
  #achievementPrintArea img{max-width:100%;max-height:150mm;object-fit:contain}
  @page{size:A4;margin:8mm 8mm 11mm;@bottom-center{content:'صفحة ' counter(page) ' من ' counter(pages);font-family:${font},Tahoma,Arial,sans-serif;font-size:9pt;color:#64748b}}@media print{html,body{background:#fff!important;margin:0!important;padding:0!important}#achievementPrintArea{box-shadow:none!important;width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important}#achievementPrintArea .ap-out-category{break-after:avoid-page;page-break-after:avoid}#achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid}}
  `;
@@ -7437,7 +7485,7 @@ function buildAchievementPortfolioOutput(){
  html+=`<section class="ap-out-card"><h3>السيرة الذاتية</h3><table>${cvRows.filter(x=>x[0]&&x[1]).map(x=>`<tr><th style="width:30%">${apEsc(apArabicDigits(x[0]))}</th><td>${apEsc(apArabicDigits(x[1]))}</td></tr>`).join('')}</table></section>`;
  for(const [key,label] of achievementFrontFields){const val=achievementFrontMatter[key];if(val)html+=`<section class="ap-out-card"><h3>${apEsc(apArabicDigits(label))}</h3><p style="white-space:pre-wrap;margin:0">${apEsc(apArabicDigits(val))}</p></section>`}
  html+=`<h2 class="ap-out-title" style="page-break-before:always">مجالات الإنجاز والشواهد</h2>`;
- for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 class="ap-out-category">${apEsc(apArabicDigits(c.name))}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section"><h3 style="font-size:16px;color:${theme.primary};margin:0 0 8px">${apEsc(apArabicDigits(sec.name))}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.9;margin:5px 0"><b style="color:${theme.primary}">${x[0]}:</b> ${apEsc(apArabicDigits(x[1])).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).filter(ev=>ev&&(ev.dataUrl||ev.url)).map(ev=>{const src=ev.dataUrl||ev.url;const pdf=(ev.type||'').includes('pdf')||(ev.name||'').toLowerCase().endsWith('.pdf');return `<div class="ap-out-evidence">${pdf?`<object data="${apEsc(src)}" type="application/pdf" width="100%" height="520" class="ap-out-pdf-object"><div class="ap-out-pdf"><i class="fa-solid fa-file-pdf"></i><b>${apEsc(ev.name||'ملف PDF')}</b><p>تعذر عرض PDF داخل المعاينة؛ افتح المرفق من الملف الأصلي.</p></div></object>`:`<img src="${apEsc(src)}" style="width:100%;max-height:125mm;object-fit:contain">`}<p style="font-size:10px;text-align:center;margin:4px 0 0">${apEsc(apArabicDigits(ev.caption||'شاهد'))}</p></div>`}).join('')}</div></article>`}}
+ for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 class="ap-out-category">${apEsc(apArabicDigits(c.name))}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section"><h3 style="font-size:16px;color:${theme.primary};margin:0 0 8px">${apEsc(apArabicDigits(sec.name))}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.9;margin:5px 0"><b style="color:${theme.primary}">${x[0]}:</b> ${apEsc(apArabicDigits(x[1])).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).filter(ev=>ev&&(ev.dataUrl||ev.url)).map(ev=>{const src=ev.dataUrl||ev.url;const pdf=(ev.type||'').includes('pdf')||(ev.name||'').toLowerCase().endsWith('.pdf');return `<div class="ap-out-evidence">${pdf?`<object data="${apEsc(src)}" type="application/pdf" width="100%" height="520" class="ap-out-pdf-object"><div class="ap-out-pdf"><i class="fa-solid fa-file-pdf"></i><b>${apEsc(ev.name||'ملف PDF')}</b><p>تعذر عرض PDF داخل المعاينة؛ افتح المرفق من الملف الأصلي.</p></div></object>`:`<img src="${apEsc(src)}" style="width:100%;max-height:125mm;object-fit:contain">`}<p style="font-size:${sizes.evidence}px;text-align:center;margin:4px 0 0">${apEsc(apArabicDigits(ev.caption||'شاهد'))}</p></div>`}).join('')}</div></article>`}}
  html+='</div></div>';
  return {css,html};
 }
