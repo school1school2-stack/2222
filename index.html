@@ -7036,6 +7036,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
     document.addEventListener('DOMContentLoaded', ensureReportSignature);
 })();
 </script>
+<style id="achievement-english-digits-style">
+/* إظهار أرقام ملف الإنجاز بالأرقام الإنجليزية 0-9 */
+#achievementFrontMatter input, #achievementFrontMatter textarea,
+#achievementPrintArea { font-variant-numeric: lining-nums !important; }
+#achievementFrontMatter input[inputmode="tel"], #achievementFrontMatter input[type="email"] { direction:ltr; text-align:left; unicode-bidi:isolate; }
+</style>
 <script>
 // ملف الإنجاز: بيانات مستقلة عن سجل الطلاب وتوزيع الأسابيع.
 const achievementSeedNames = [
@@ -7065,7 +7071,7 @@ function localizeAchievementNumbers(root){if(!root)return;const walk=document.cr
 function updateAchievementFront(key,value){achievementFrontMatter[key]=value;scheduleAchievementSave()}
 function updateAchievementCV(key,value){achievementFrontMatter.cv=achievementFrontMatter.cv||{};achievementFrontMatter.cv[key]=value;scheduleAchievementSave()}
 let achievementSaveTimer=null, achievementLoaded=false;
-function apArabicDigits(v){return String(v??'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);}
+function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{const digits='٠١٢٣٤٥٦٧٨٩';const persian='۰۱۲۳۴۵۶۷۸۹';const i=digits.indexOf(d);return String(i>=0?i:persian.indexOf(d));});}
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
