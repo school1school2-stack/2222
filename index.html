@@ -7081,10 +7081,37 @@ function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'
 function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
 async function loadAchievementPortfolio(){
- const status=document.getElementById('achievementSaveStatus');try{const snap=await db.collection('school_settings').doc('teacher_achievement_portfolio').get();let cloud=snap.exists?snap.data().portfolio:null;let local=null;try{local=JSON.parse(localStorage.getItem('teacher_achievement_portfolio')||'null')}catch(e){}
- if(cloud&&Array.isArray(cloud.categories))achievementData=cloud; if(local&&Array.isArray(local.categories)&&(!cloud||Number(local.clientUpdatedAt||0)>Number(cloud.clientUpdatedAt||0)))achievementData=local; if(Array.isArray(achievementData.frontFields))achievementFrontFields=achievementData.frontFields; achievementFrontMatter={...achievementFrontMatter,...(achievementData.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((achievementData.frontMatter||{}).cv||{})}}; if(achievementFrontMatter.cv.contact){const old=achievementFrontMatter.cv.contact;if(old.includes('@'))achievementFrontMatter.cv.email=achievementFrontMatter.cv.email||old;else achievementFrontMatter.cv.phone=achievementFrontMatter.cv.phone||old;delete achievementFrontMatter.cv.contact;}
- }catch(e){try{const local=JSON.parse(localStorage.getItem('teacher_achievement_portfolio')||'null');if(local?.categories)achievementData=local}catch(_){}}
- achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();if(status)status.textContent='ملف الإنجاز جاهز؛ تُحفظ التعديلات تلقائيًا.';
+ const status=document.getElementById('achievementSaveStatus');
+ let local=null, cloud=null, cloudReadOk=false;
+ try{local=JSON.parse(localStorage.getItem('teacher_achievement_portfolio')||'null')}catch(e){console.warn('Achievement local data parse failed:',e)}
+ try{
+  const snap=await db.collection('school_settings').doc('teacher_achievement_portfolio').get();
+  cloudReadOk=true;
+  cloud=snap.exists?(snap.data().portfolio||null):null;
+  if(cloud&&Array.isArray(cloud.categories)){
+   achievementData=cloud;
+   if(local&&Array.isArray(local.categories)&&Number(local.clientUpdatedAt||0)>Number(cloud.clientUpdatedAt||0)){
+    achievementData=local;
+    if(status)status.textContent='توجد تعديلات أحدث على هذا الجهاز؛ جارٍ مزامنتها مع السحابة...';
+    setTimeout(()=>saveAchievementPortfolio(),250);
+   }else{
+    try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(cloud))}catch(e){console.warn('Achievement local cache update failed:',e)}
+   }
+  }else if(local&&Array.isArray(local.categories)){
+   achievementData=local;
+   if(status)status.textContent='لم يُعثر على نسخة سحابية؛ جارٍ رفع النسخة المحفوظة على هذا الجهاز...';
+   setTimeout(()=>saveAchievementPortfolio(),250);
+  }else if(status){status.textContent='اتصلت بالسحابة، لكن لا توجد نسخة محفوظة لملف الإنجاز بعد.'}
+ }catch(e){
+  console.error('Load achievement portfolio from cloud failed:',e);
+  if(local&&Array.isArray(local.categories))achievementData=local;
+  if(status)status.textContent='تعذرت قراءة ملف الإنجاز من السحابة؛ المعروض نسخة هذا الجهاز فقط. '+(e.code||e.message||'تحقق من الاتصال والصلاحيات');
+ }
+ if(Array.isArray(achievementData.frontFields))achievementFrontFields=achievementData.frontFields;
+ achievementFrontMatter={...achievementFrontMatter,...(achievementData.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((achievementData.frontMatter||{}).cv||{})}};
+ if(achievementFrontMatter.cv.contact){const old=achievementFrontMatter.cv.contact;if(String(old).includes('@'))achievementFrontMatter.cv.email=achievementFrontMatter.cv.email||old;else achievementFrontMatter.cv.phone=achievementFrontMatter.cv.phone||old;delete achievementFrontMatter.cv.contact;}
+ achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();
+ if(cloudReadOk&&cloud&&Array.isArray(cloud.categories)&&Number(achievementData.clientUpdatedAt||0)<=Number(cloud.clientUpdatedAt||0)&&status)status.textContent='تم تحميل ملف الإنجاز من السحابة بنجاح.';
 }
 function renderAchievementCategories(){const host=document.getElementById('achievementCategories');if(!host)return;host.innerHTML=(achievementData.categories||[]).map((cat,ci)=>`<article class="ap-category"><button class="ap-cat-head" type="button" onclick="toggleAchievementCategory('${cat.id}')"><span class="ap-color" style="background:${apEsc(cat.color||achievementColors[ci%achievementColors.length])}"></span><span class="flex-1 min-w-0"><b class="block text-base text-slate-900">${apEsc(cat.name)}</b><small class="text-slate-500">${cat.sections.length} أقسام / ${cat.sections.reduce((n,x)=>n+(x.evidence||[]).length,0)} شواهد</small></span><i class="fa-solid fa-chevron-down text-slate-400"></i></button><div id="${cat.id}-body" class="hidden px-3 pb-4"><div class="flex flex-wrap justify-between gap-2"><button onclick="addAchievementSection('${cat.id}')" class="rounded-lg bg-teal-700 text-white px-3 py-2 text-xs font-black">+ إضافة قسم</button><button onclick="renameAchievementCategory('${cat.id}')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">تعديل اسم المجال</button></div>${cat.sections.map((sec,si)=>renderAchievementSection(cat,sec,si)).join('')||'<p class="text-xs text-slate-400 text-center py-5">لم تتم إضافة أقسام بعد.</p>'}</div></article>`).join('');localizeAchievementNumbers(host);}
 function toggleAchievementFrontMatter(){const wrap=document.getElementById('achievementFrontMatterWrap');const btn=wrap?.previousElementSibling; if(!wrap)return;const opening=wrap.classList.contains('hidden');wrap.classList.toggle('hidden');btn?.setAttribute('aria-expanded',String(opening));document.getElementById('achievementFrontMatterChevron')?.classList.toggle('rotate-180',opening)}
@@ -7105,28 +7132,39 @@ async function addAchievementEvidence(cid,sid,files,input){const sec=getAchievem
 function updateAchievementEvidenceCaption(cid,sid,i,v){const s=getAchievementSection(cid,sid);if(s?.evidence[i]){s.evidence[i].caption=v;scheduleAchievementSave()}}
 function removeAchievementEvidence(cid,sid,i){const s=getAchievementSection(cid,sid);if(s){s.evidence.splice(i,1);renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');scheduleAchievementSave()}}
 function scheduleAchievementSave(){const status=document.getElementById('achievementSaveStatus');try{achievementData.frontMatter=achievementFrontMatter;achievementData.frontFields=achievementFrontFields;achievementData.clientUpdatedAt=Date.now();localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));if(status)status.textContent='حُفظت نسخة محلية؛ جارٍ الحفظ السحابي...'}catch(e){if(status)status.textContent='تعذر حفظ النسخة المحلية؛ جارٍ الحفظ السحابي...'}clearTimeout(achievementSaveTimer);achievementSaveTimer=setTimeout(saveAchievementPortfolio,900)}
+let achievementSaveInFlight=false;
 async function saveAchievementPortfolio(){
  const status=document.getElementById('achievementSaveStatus');
  const btn=document.getElementById('achievementSaveBtn');
  clearTimeout(achievementSaveTimer);
+ if(achievementSaveInFlight){if(status)status.textContent='عملية الحفظ جارية بالفعل؛ انتظر اكتمالها.';return false;}
+ achievementSaveInFlight=true;
  if(btn){btn.disabled=true;btn.classList.add('opacity-60','cursor-wait');btn.innerHTML='<i class="fa-solid fa-spinner fa-spin ml-1"></i> جارٍ الحفظ...';}
  try{
   achievementData.frontMatter=achievementFrontMatter;
   achievementData.frontFields=achievementFrontFields;
   achievementData.clientUpdatedAt=Date.now();
-  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));}catch(localError){console.warn('Achievement local backup failed:',localError);}
-  if(status)status.textContent='جارٍ حفظ ملف الإنجاز في السحابة...';
-  await db.collection('school_settings').doc('teacher_achievement_portfolio').set({portfolio:achievementData,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),clientUpdatedAt:achievementData.clientUpdatedAt},{merge:true});
-  if(status)status.textContent='تم حفظ ملف الإنجاز في السحابة بنجاح ☁️';
-  showToast('تم حفظ ملف الإنجاز بنجاح','success');
+  const payload=JSON.parse(JSON.stringify(achievementData));
+  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(payload));}catch(localError){console.warn('Achievement local backup failed:',localError);}
+  if(status)status.textContent='جارٍ إرسال ملف الإنجاز إلى السحابة...';
+  const ref=db.collection('school_settings').doc('teacher_achievement_portfolio');
+  await ref.set({portfolio:payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),clientUpdatedAt:payload.clientUpdatedAt},{merge:true});
+  if(status)status.textContent='تم إرسال البيانات؛ جارٍ التحقق من وجودها في السحابة...';
+  const check=await ref.get();
+  const saved=check.exists?check.data().portfolio:null;
+  if(!saved||Number(saved.clientUpdatedAt||0)!==Number(payload.clientUpdatedAt))throw new Error('تم الإرسال لكن تعذر تأكيد تطابق النسخة المحفوظة عند إعادة القراءة.');
+  if(status)status.textContent='تم حفظ ملف الإنجاز والتحقق من وجوده في السحابة بنجاح ☁️';
+  try{if(typeof showToast==='function')showToast('تم حفظ ملف الإنجاز والتحقق من السحابة','success')}catch(toastError){console.warn('Achievement toast failed:',toastError)}
   return true;
  }catch(e){
-  console.error('Save achievement portfolio error:',e);
+  console.error('Save/verify achievement portfolio error:',e);
   const code=e&&e.code?` (${e.code})`:'';
-  if(status)status.textContent=`تعذر الحفظ السحابي${code}: ${e&&e.message?e.message:'تحقق من الاتصال والصلاحيات'}`;
-  showToast('تعذر حفظ ملف الإنجاز في السحابة','warning');
+  const message=e&&e.message?e.message:'خطأ غير معروف';
+  if(status)status.textContent=`فشل حفظ/التحقق السحابي${code}: ${message}`;
+  try{if(typeof showToast==='function')showToast('لم يتم تأكيد حفظ ملف الإنجاز في السحابة','warning')}catch(toastError){console.warn('Achievement toast failed:',toastError)}
   return false;
  }finally{
+  achievementSaveInFlight=false;
   if(btn){btn.disabled=false;btn.classList.remove('opacity-60','cursor-wait');btn.innerHTML='<i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ ملف الإنجاز';}
  }
 }
