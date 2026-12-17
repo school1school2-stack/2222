@@ -7096,35 +7096,6 @@ function updateAchievementFront(key,value){achievementFrontMatter[key]=value;sch
 function updateAchievementCV(key,value){achievementFrontMatter.cv=achievementFrontMatter.cv||{};achievementFrontMatter.cv[key]=value;scheduleAchievementSave()}
 let achievementSaveTimer=null, achievementLoaded=false;
 function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{const digits='٠١٢٣٤٥٦٧٨٩';const persian='۰۱۲۳۴۵۶۷۸۹';const i=digits.indexOf(d);return String(i>=0?i:persian.indexOf(d));});}
-// تحويل الأرقام إلى الإنجليزية فور الكتابة داخل ملف الإنجاز، مع الحفاظ على موضع المؤشر.
-(function bindAchievementEnglishDigits(){
- const convert=value=>String(value??'').replace(/[٠-٩۰-۹]/g,d=>{
-  const a='٠١٢٣٤٥٦٧٨٩',p='۰۱۲۳۴۵۶۷۸۹',i=a.indexOf(d);return String(i>=0?i:p.indexOf(d));
- });
- function normalize(el){
-  if(!el||!(/^(INPUT|TEXTAREA)$/.test(el.tagName)))return;
-  if(el.type==='file')return;
-  const before=el.value, start=el.selectionStart, end=el.selectionEnd;
-  const after=convert(before);
-  if(before===after)return;
-  el.value=after;
-  try{
-   const newStart=start==null?after.length:convert(before.slice(0,start)).length;
-   const newEnd=end==null?newStart:convert(before.slice(0,end)).length;
-   el.setSelectionRange(newStart,newEnd);
-  }catch(_){}
- }
- function bind(){
-  const modal=document.getElementById('achievementPortfolioModal');
-  if(!modal||modal.dataset.englishDigitsBound)return;
-  modal.dataset.englishDigitsBound='1';
-  modal.addEventListener('input',e=>normalize(e.target),true);
-  modal.addEventListener('change',e=>normalize(e.target),true);
-  modal.addEventListener('paste',e=>setTimeout(()=>normalize(e.target),0),true);
-  modal.addEventListener('focusout',e=>normalize(e.target),true);
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
-})();
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
@@ -7351,10 +7322,10 @@ function buildAchievementPortfolioOutput(){
  let html=`<div id="achievementPrintArea" dir="rtl"><div class="ap-out-document"><header class="ap-out-header"><h1>ملف الإنجاز المهني</h1><p>توثيق شامل للممارسات التعليمية</p><p style="font-size:12px">إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد</p></header>`;
  html+=`<h2 class="ap-out-title">المقدمة والبيانات الأساسية</h2>`;
  const cv=achievementFrontMatter.cv||{};
- html+=`<section class="ap-out-card"><h3>السيرة الذاتية</h3><table>${[['الاسم',cv.name],['التخصص',cv.specialty],['المدرسة',cv.school],['المؤهل العلمي',cv.qualification],['سنوات الخبرة',cv.experience],['رقم الجوال',cv.phone],['البريد الإلكتروني',cv.email]].filter(x=>x[1]).map(x=>`<tr><th style="width:30%">${x[0]}</th><td>${apEsc(x[1])}</td></tr>`).join('')}</table></section>`;
- for(const [key,label] of achievementFrontFields){const val=achievementFrontMatter[key];if(val)html+=`<section class="ap-out-card"><h3>${apEsc(label)}</h3><p style="white-space:pre-wrap;margin:0">${apEsc(val)}</p></section>`}
+ html+=`<section class="ap-out-card"><h3>السيرة الذاتية</h3><table>${[['الاسم',cv.name],['التخصص',cv.specialty],['المدرسة',cv.school],['المؤهل العلمي',cv.qualification],['سنوات الخبرة',cv.experience],['رقم الجوال',cv.phone],['البريد الإلكتروني',cv.email]].filter(x=>x[1]).map(x=>`<tr><th style="width:30%">${x[0]}</th><td>${apEsc(apArabicDigits(x[1]))}</td></tr>`).join('')}</table></section>`;
+ for(const [key,label] of achievementFrontFields){const val=achievementFrontMatter[key];if(val)html+=`<section class="ap-out-card"><h3>${apEsc(apArabicDigits(label))}</h3><p style="white-space:pre-wrap;margin:0">${apEsc(apArabicDigits(val))}</p></section>`}
  html+=`<h2 class="ap-out-title" style="page-break-before:always">مجالات الإنجاز والشواهد</h2>`;
- for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 class="ap-out-category">${apEsc(c.name)}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section"><h3 style="font-size:16px;color:${theme.primary};margin:0 0 8px">${apEsc(sec.name)}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.9;margin:5px 0"><b style="color:${theme.primary}">${x[0]}:</b> ${apEsc(x[1]).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).map(ev=>`<div style="width:46%;border:1px solid ${theme.border};padding:6px;border-radius:8px"><img src="${apEsc(ev.url)}" style="width:100%;max-height:125mm;object-fit:contain"><p style="font-size:10px;text-align:center;margin:4px 0 0">${apEsc(ev.caption||'شاهد')}</p></div>`).join('')}</div></article>`}}
+ for(const c of achievementData.categories){if(!c.sections.length)continue;html+=`<h2 class="ap-out-category">${apEsc(apArabicDigits(c.name))}</h2>`;for(const sec of c.sections){html+=`<article class="ap-print-section"><h3 style="font-size:16px;color:${theme.primary};margin:0 0 8px">${apEsc(apArabicDigits(sec.name))}</h3>${[['مقدمة القسم',sec.intro],['الإيجابيات',sec.positives],['السلبيات والتحديات',sec.negatives],['التوصيات',sec.recommendations]].filter(x=>x[1]).map(x=>`<p style="font-size:12px;line-height:1.9;margin:5px 0"><b style="color:${theme.primary}">${x[0]}:</b> ${apEsc(apArabicDigits(x[1])).replace(/\n/g,'<br>')}</p>`).join('')}<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${(sec.evidence||[]).map(ev=>`<div style="width:46%;border:1px solid ${theme.border};padding:6px;border-radius:8px"><img src="${apEsc(ev.url)}" style="width:100%;max-height:125mm;object-fit:contain"><p style="font-size:10px;text-align:center;margin:4px 0 0">${apEsc(apArabicDigits(ev.caption||'شاهد'))}</p></div>`).join('')}</div></article>`}}
  html+='</div></div>';
  return {css,html};
 }
