@@ -445,6 +445,11 @@
 @media(min-width:900px){.study-week-days{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:480px){.study-week-days{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.study-day-card summary{padding:9px;min-height:96px}}
 </style>
+
+<style id="daily-lesson-distribution-home-style">
+#displayLessonTitle, #displayLessonHomework, #displayLessonNote { white-space: pre-line !important; overflow-wrap: anywhere; line-height: 1.55; max-height: 8.5rem; overflow-y: auto; }
+</style>
+
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -2669,6 +2674,26 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }
         }
 
+        function getStudyDistributionLessonsForDate(date) {
+            const found = [];
+            ['term1', 'term2'].forEach(termKey => {
+                (studyWeeksData?.[termKey] || []).forEach(week => {
+                    const raw = week?.dailyDetails?.[date];
+                    let entries = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : []);
+                    if (!entries.length && week?.topics?.[date]) entries = [{ title: week.topics[date], group: '' }];
+                    entries.forEach(entry => {
+                        if (!entry || typeof entry !== 'object') return;
+                        const group = String(entry.group || '').trim();
+                        const selected = String(activeGroup || 'الجميع').trim();
+                        if (selected !== 'الجميع' && group && group !== selected) return;
+                        if (!(String(entry.title || '').trim() || String(entry.homework || '').trim() || String(entry.note || '').trim())) return;
+                        found.push({ ...entry, group: group || (selected !== 'الجميع' ? selected : 'عام'), academicTerm: termKey });
+                    });
+                });
+            });
+            return found;
+        }
+
         function renderDailyLessonCards() {
             const titleEl = document.getElementById('displayLessonTitle');
             const hwEl = document.getElementById('displayLessonHomework');
@@ -2678,18 +2703,34 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const key = getLessonDocKey();
             const fallbackKey = `${currentDate}__الجميع`;
             const lessonObj = dailyLessonsData[key] || dailyLessonsData[fallbackKey] || {};
+            const distributed = getStudyDistributionLessonsForDate(currentDate);
+            const hasDistributed = distributed.length > 0;
+            const titleText = hasDistributed
+                ? distributed.map((entry, i) => `${distributed.length > 1 ? `${i + 1}. ` : ''}${entry.group}: ${entry.title || '—'}`).join('\n')
+                : (lessonObj.title || '');
+            const homeworkText = hasDistributed
+                ? distributed.filter(entry => String(entry.homework || '').trim()).map(entry => `${entry.group}: ${entry.homework}`).join('\n')
+                : (lessonObj.homework || '');
+            const noteText = hasDistributed
+                ? distributed.filter(entry => String(entry.note || '').trim()).map(entry => `${entry.group}: ${entry.note}`).join('\n')
+                : (lessonObj.note || '');
 
-            const hasTitle = Boolean(lessonObj.title && lessonObj.title.trim() !== '');
-            titleEl.textContent = hasTitle ? lessonObj.title : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
+            const hasTitle = Boolean(titleText && titleText.trim() !== '');
+            titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
             applyCardTheme('lessonTitleCard', 'lessonTitleLabel', 'displayLessonTitle', 'lessonTitleIconBox', lessonObj.titleColor || 'white', hasTitle);
 
-            const hasHw = Boolean(lessonObj.homework && lessonObj.homework.trim() !== '');
-            hwEl.textContent = hasHw ? lessonObj.homework : (isReadOnly ? 'لا توجد مهمة محددة' : 'اضغط لتحديد المهمة / الواجب...');
+            const hasHw = Boolean(homeworkText && homeworkText.trim() !== '');
+            hwEl.textContent = hasHw ? homeworkText : (isReadOnly ? 'لا توجد مهمة محددة' : 'اضغط لتحديد المهمة / الواجب...');
             applyCardTheme('lessonHomeworkCard', 'lessonHomeworkLabel', 'displayLessonHomework', 'lessonHomeworkIconBox', lessonObj.homeworkColor || 'white', hasHw);
 
-            const hasNote = Boolean(lessonObj.note && lessonObj.note.trim() !== '');
-            noteEl.textContent = hasNote ? lessonObj.note : (isReadOnly ? 'لا توجد ملاحظات' : 'اضغط لإضافة ملاحظة للطلاب...');
+            const hasNote = Boolean(noteText && noteText.trim() !== '');
+            noteEl.textContent = hasNote ? noteText : (isReadOnly ? 'لا توجد ملاحظات' : 'اضغط لإضافة ملاحظة للطلاب...');
             applyCardTheme('lessonNoteCard', 'lessonNoteLabel', 'displayLessonNote', 'lessonNoteIconBox', lessonObj.noteColor || 'white', hasNote);
+
+            [titleEl, hwEl, noteEl].forEach(el => {
+                el.classList.remove('truncate');
+                el.classList.add('whitespace-pre-line', 'break-words');
+            });
         }
 
         function selectCardColor(field, colorKey) {
@@ -3388,6 +3429,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const entries = getStudyDayEntries(row,date); if (!entries[entryIndex]) return;
             entries[entryIndex][field] = String(value || '').trim(); row.dailyDetails[date] = entries;
             if (field === 'title') { if (!row.topics || typeof row.topics !== 'object') row.topics = {}; if (entries[0]?.title) row.topics[date] = entries[0].title; }
+            if (date === currentDate) renderDailyLessonCards();
         }
         function addStudyDayEntry(index, date) {
             if (isReadOnly || isStudentPortal) return;
@@ -3450,6 +3492,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             db.collection('school_settings').doc('study_week_distribution_1448').onSnapshot(doc => {
                 studyWeeksData = normalizeStudyWeeks(doc.exists ? doc.data() : {});
                 studyWeeksLoaded = true;
+                renderDailyLessonCards();
                 if (document.getElementById('studyWeeksModal') && !document.getElementById('studyWeeksModal').classList.contains('hidden')) renderStudyWeeksRows();
             }, error => console.error('Study weeks listener:', error));
         }
