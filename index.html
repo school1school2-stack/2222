@@ -431,6 +431,20 @@
   }
 </style>
 
+<style>
+/* توزيع الأسابيع: أسبوع واحد بعرض الصفحة، وأيامه كبطاقات متوازنة */
+#studyWeeksRows{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;width:100%;min-width:0}
+#studyWeeksRows>article{width:100%;min-width:0;box-sizing:border-box}
+.study-week-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.study-day-card{width:100%;min-width:0;box-sizing:border-box;align-self:start}
+.study-day-card[open]{grid-column:1/-1}
+.study-day-card summary{min-height:104px;justify-content:center}
+.study-day-card[open]>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;padding:12px}
+.study-day-card[open]>div>button{grid-column:1/-1}
+.study-day-card input,.study-day-card select{max-width:100%;min-width:0;box-sizing:border-box}
+@media(min-width:900px){.study-week-days{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:480px){.study-week-days{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.study-day-card summary{padding:9px;min-height:96px}}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
@@ -1009,6 +1023,11 @@
           <div id="timetableModalLiveStatus" class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-center text-sm font-black text-indigo-900" aria-live="polite">
             جارٍ تحديد حالة الحصص الآن...
           </div>
+          <button type="button" onclick="openStudyWeeksModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 rounded-2xl border border-violet-200 bg-gradient-to-l from-violet-700 to-indigo-700 px-5 py-3 text-white shadow-md hover:from-violet-800 hover:to-indigo-800 transition">
+            <span class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-amber-300 text-xl"><i class="fa-solid fa-calendar-week"></i></span>
+            <span class="text-right"><span class="block font-black">توزيع الأسابيع الدراسية ١٤٤٨هـ</span><span class="block text-[11px] text-violet-100 mt-0.5">الفصل الأول والثاني – منطقة الرياض</span></span>
+            <i class="fa-solid fa-chevron-left text-xs mr-2"></i>
+          </button>
           <section class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="font-black text-slate-900"><i class="fa-solid fa-book-open text-emerald-600 ml-1"></i> الجدول الأسبوعي للحصص</h4>
@@ -1042,6 +1061,55 @@
               <button id="saveMyTimetableBtn" onclick="saveMyTimetable()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow"><i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ الجدول</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+<style>
+@keyframes studyTodayPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(14,165,233,.18); }
+  50% { box-shadow: 0 0 0 4px rgba(14,165,233,.10); }
+}
+.study-today-cell {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+  border: 1px solid #38bdf8;
+  font-weight: 800;
+  animation: studyTodayPulse 2.8s ease-in-out infinite;
+}
+.study-today-cell strong { color: #075985 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .study-today-cell { animation: none; }
+}
+</style>
+    <!-- نافذة توزيع الأسابيع الدراسية للعام ١٤٤٨هـ -->
+    <div id="studyWeeksModal" class="hidden fixed inset-0 z-[120] bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl mx-auto my-2 sm:my-5 overflow-hidden">
+        <div class="bg-gradient-to-l from-violet-950 via-indigo-900 to-sky-800 text-white p-4 sm:p-5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 text-xl"><i class="fa-solid fa-calendar-week"></i></div><div><h3 class="text-lg sm:text-xl font-black">توزيع الأسابيع الدراسية</h3><p class="text-xs text-indigo-100 mt-1">العام الدراسي ١٤٤٨هـ – منطقة الرياض</p></div></div>
+          <button type="button" onclick="closeStudyWeeksModal()" class="text-white hover:text-amber-300 text-2xl px-2" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-3 sm:p-5 space-y-4">
+          <div class="rounded-xl border border-violet-200 bg-violet-50 p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+            <label for="studyWeeksGroupSelect" class="text-sm font-black text-violet-950 shrink-0">الفصل الذي سيُربط بالتوزيع:</label>
+            <select id="studyWeeksGroupSelect" class="w-full sm:max-w-xs rounded-lg border border-violet-300 bg-white px-3 py-2 text-sm font-bold text-slate-800"></select>
+            <span class="text-[11px] text-violet-800">ستظهر بيانات هذا الفصل في الصفحة الرئيسية عند اختياره.</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="studyWeeksTerm1Btn" type="button" onclick="setStudyWeeksTerm(1)" class="rounded-xl px-4 py-3 font-black text-sm bg-indigo-700 text-white border border-indigo-700"><i class="fa-solid fa-book-open ml-1"></i> الفصل الدراسي الأول</button>
+            <button id="studyWeeksTerm2Btn" type="button" onclick="setStudyWeeksTerm(2)" class="rounded-xl px-4 py-3 font-black text-sm bg-white text-slate-700 border border-slate-300"><i class="fa-solid fa-book-open ml-1"></i> الفصل الدراسي الثاني</button>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-6 text-sky-900">تم اعتماد عدد الأسابيع ومواقع الإجازات وفق صور التقويم المرفقة. أضف تواريخ بداية ونهاية كل أسبوع في الخانات، وأدخل موضوعات المنهج؛ وتظهر الإجازات المحددة في الملاحظات أسفل الجدول.</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs leading-6">
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950"><strong>الفصل الأول:</strong> اليوم الوطني ضمن الأسبوع الخامس، وإجازة الخريف ضمن الأسبوع الثالث عشر (٢٠–٢٨ نوفمبر ٢٠٢٦)، والعودة للدراسة الأحد ١٩/٦/١٤٤٨هـ.</div>
+            <div class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950"><strong>الفصل الثاني:</strong> إجازة عيد الفطر من ١٩/٩/١٤٤٨هـ إلى ٥/١٠/١٤٤٨هـ (٢٦ فبراير–١٢ مارس ٢٠٢٧)، والعودة الأحد ٦/١٠/١٤٤٨هـ. كما تظهر إجازة عيد الأضحى ضمن الأسبوع الرابع عشر.</div>
+          </div>
+          <div id="studyWeeksRows" class="grid grid-cols-1 gap-4 w-full min-w-0" dir="rtl"></div>
+          <section class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl"><i class="fa-solid fa-file-pdf"></i></div><div><h4 class="font-black text-amber-950">توزيع المنهج (PDF)</h4><p class="text-xs text-amber-800 mt-1">مساحة مخصصة لإرفاق ملف توزيع المنهج لاحقًا.</p></div></div>
+            <span class="rounded-lg bg-white border border-amber-200 px-3 py-2 text-xs font-black text-amber-800"><i class="fa-solid fa-hourglass-half ml-1"></i> الإرفاق لاحقًا</span>
+          </section>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4"><span id="studyWeeksSaveStatus" class="text-xs text-slate-500">يُحفظ توزيع الأسابيع في السحابة</span><div class="flex gap-2 mr-auto"><button type="button" onclick="closeStudyWeeksModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">إغلاق</button><button id="saveStudyWeeksBtn" type="button" onclick="saveStudyWeeks()" class="px-5 py-2 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-black shadow"><i class="fa-solid fa-cloud-arrow-up ml-1"></i> حفظ التوزيع</button></div></div>
         </div>
       </div>
     </div>
@@ -3174,6 +3242,218 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             }, error => console.error('Timetable settings listener:', error));
         }
 
+        // توزيع الأسابيع الدراسية للعام ١٤٤٨هـ (الرياض)
+        let studyWeeksTerm = 1;
+        let studyWeeksData = { term1: [], term2: [] };
+        let studyWeeksLoaded = false;
+        let studyDayOpenKey = '';
+        const studyWeeksDefaultDates = {
+            term1: [
+                ['2026-08-23','2026-08-27'],['2026-08-30','2026-09-03'],['2026-09-06','2026-09-10'],
+                ['2026-09-13','2026-09-17'],['2026-09-20','2026-09-24'],['2026-09-27','2026-10-01'],
+                ['2026-10-04','2026-10-08'],['2026-10-11','2026-10-15'],['2026-10-18','2026-10-22'],
+                ['2026-10-25','2026-10-29'],['2026-11-01','2026-11-05'],['2026-11-08','2026-11-12'],
+                ['2026-11-15','2026-11-19'],['2026-11-29','2026-12-03'],['2026-12-06','2026-12-10'],
+                ['2026-12-13','2026-12-17'],['2026-12-20','2026-12-24'],['2026-12-27','2026-12-31'],
+                ['2027-01-03','2027-01-07']
+            ],
+            term2: [
+                ['2027-01-17','2027-01-21'],['2027-01-24','2027-01-28'],['2027-01-31','2027-02-04'],
+                ['2027-02-07','2027-02-11'],['2027-02-14','2027-02-18'],['2027-02-21','2027-02-25'],
+                ['2027-03-14','2027-03-18'],['2027-03-21','2027-03-25'],['2027-03-28','2027-04-01'],
+                ['2027-04-04','2027-04-08'],['2027-04-11','2027-04-15'],['2027-04-18','2027-04-22'],
+                ['2027-04-25','2027-04-29'],['2027-05-02','2027-05-06'],['2027-05-23','2027-05-27'],
+                ['2027-05-30','2027-06-03'],['2027-06-06','2027-06-10'],['2027-06-13','2027-06-17'],
+                ['2027-06-20','2027-06-24']
+            ]
+        };
+        function normalizeStudyWeeks(data) {
+            const normalizeTerm = key => Array.from({length:19}, (_,i) => {
+                const row = Array.isArray(data?.[key]) ? data[key][i] : null;
+                const defaults = studyWeeksDefaultDates[key][i];
+                const topics = (row?.topics && typeof row.topics === 'object') ? {...row.topics} : {};
+                const dailyDetails = (row?.dailyDetails && typeof row.dailyDetails === 'object') ? {...row.dailyDetails} : {};
+                Object.entries(topics).forEach(([date, title]) => { if (!dailyDetails[date]) dailyDetails[date] = {title:String(title || ''), homework:'', note:''}; });
+                return { from: String(row?.from || defaults[0]), to: String(row?.to || defaults[1]), content: String(row?.content || ''), topics, dailyDetails };
+            });
+            return { term1: normalizeTerm('term1'), term2: normalizeTerm('term2') };
+        }
+        function openStudyWeeksModal() {
+            if (isReadOnly || isStudentPortal) showToast('توزيع الأسابيع متاح للعرض فقط في وضع القراءة', 'info');
+            populateStudyWeeksGroupSelect();
+            renderStudyWeeksRows();
+            document.getElementById('studyWeeksModal')?.classList.remove('hidden');
+        }
+        function closeStudyWeeksModal() { document.getElementById('studyWeeksModal')?.classList.add('hidden'); }
+        function populateStudyWeeksGroupSelect() {
+            const select = document.getElementById('studyWeeksGroupSelect');
+            if (!select) return;
+            const available = Array.isArray(groups) ? groups : [];
+            const current = activeGroup && activeGroup !== 'الجميع' ? activeGroup : (available[0] || 'الجميع');
+            select.innerHTML = '';
+            available.forEach(group => {
+                const option = document.createElement('option'); option.value = group; option.textContent = group;
+                if (group === current) option.selected = true;
+                select.appendChild(option);
+            });
+            if (!available.length) select.innerHTML = '<option value="الجميع">جميع الفصول</option>';
+        }
+        function setStudyWeeksTerm(term) {
+            studyWeeksTerm = term === 2 ? 2 : 1;
+            renderStudyWeeksRows();
+        }
+        function studyWeekDateLabel(value) {
+            if (!value) return '—';
+            const parts = value.split('-').map(Number);
+            if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return '—';
+            const d = new Date(Date.UTC(parts[0], parts[1]-1, parts[2]));
+            return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {day:'numeric',month:'short'}).format(d);
+        }
+        function studyWeekDays(from, to) {
+            if (!from || !to) return [];
+            const a = new Date(from + 'T00:00:00Z'), b = new Date(to + 'T00:00:00Z');
+            if (!Number.isFinite(a.getTime()) || !Number.isFinite(b.getTime()) || b < a || (b-a) > 14*86400000) return [];
+            const names = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+            const days = [];
+            for (let t = new Date(a); t <= b; t.setUTCDate(t.getUTCDate()+1)) {
+                if (t.getUTCDay() > 4) continue;
+                const iso = t.toISOString().slice(0,10);
+                const gregorian = new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{day:'numeric',month:'numeric'}).format(t);
+                const now = new Date();
+                const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+                days.push({name:names[t.getUTCDay()], date:studyWeekDateLabel(iso), gregorian, iso, isToday: iso === todayIso, weekend:false});
+            }
+            return days;
+        }
+        function renderStudyWeeksRows() {
+            const host = document.getElementById('studyWeeksRows');
+            if (!host) return;
+            const key = studyWeeksTerm === 1 ? 'term1' : 'term2';
+            document.getElementById('studyWeeksTerm1Btn').className = studyWeeksTerm === 1 ? 'rounded-xl px-4 py-3 font-black text-sm bg-indigo-700 text-white border border-indigo-700' : 'rounded-xl px-4 py-3 font-black text-sm bg-white text-slate-700 border border-slate-300';
+            document.getElementById('studyWeeksTerm2Btn').className = studyWeeksTerm === 2 ? 'rounded-xl px-4 py-3 font-black text-sm bg-indigo-700 text-white border border-indigo-700' : 'rounded-xl px-4 py-3 font-black text-sm bg-white text-slate-700 border border-slate-300';
+            const now = new Date();
+            const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+            host.innerHTML = studyWeeksData[key].map((row,i) => {
+                const closed = !!(row.to && row.to < todayIso);
+                const current = !!(row.from && row.to && row.from <= todayIso && todayIso <= row.to);
+                const upcoming = !!(row.from && row.from > todayIso);
+                const days = studyWeekDays(row.from, row.to);
+                const shell = closed ? 'bg-slate-100 border-slate-300 opacity-90' : current ? 'bg-sky-50 border-sky-400 shadow-md' : 'bg-white border-slate-200';
+                const badge = closed
+                  ? '<span class="text-[10px] rounded-full bg-slate-700 text-white px-2 py-1"><i class="fa-solid fa-lock ml-1"></i>منتهي</span>'
+                  : current
+                    ? '<span class="text-[10px] rounded-full bg-sky-600 text-white px-2 py-1"><i class="fa-solid fa-circle-dot ml-1"></i>حاليًا</span>'
+                    : upcoming
+                      ? '<span class="text-[10px] rounded-full bg-amber-100 text-amber-800 px-2 py-1"><i class="fa-regular fa-clock ml-1"></i>قريبًا</span>'
+                      : '<span class="text-[10px] rounded-full bg-slate-100 text-slate-600 px-2 py-1">بانتظار التواريخ</span>';
+                const dayCells = days.length ? days.map(d => { const raw = row.dailyDetails?.[d.iso]; const entries = Array.isArray(raw) ? raw : (raw && (raw.title || raw.homework || raw.note || raw.group) ? [{...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)}] : [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup),title:row.topics?.[d.iso] || '',homework:'',note:''}]); const filled = entries.filter(e=>e.title||e.homework||e.note).length; return `<details ${studyDayOpenKey === `${i}-${d.iso}` ? 'open' : ''} class="study-day-card group rounded-xl border-2 min-w-0 ${d.isToday ? 'study-today-cell border-sky-400 bg-sky-50' : 'border-slate-200 bg-white'} shadow-sm overflow-hidden">
+                    <summary class="list-none cursor-pointer select-none p-2.5 flex flex-col items-center gap-1.5 text-center hover:bg-violet-50/70">
+                      <span class="font-black text-sm text-slate-800">${d.name}${d.isToday ? ' • اليوم' : ''}</span>
+                      <span class="text-[10px] text-slate-500">${d.date} هـ · ${d.gregorian} م</span>
+                      <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black ${filled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}"><i class="fa-solid ${filled ? 'fa-check' : 'fa-plus'}"></i>${filled ? `${filled} حصة مدخلة` : 'اضغط لإضافة درس'}</span>
+                      <i class="fa-solid fa-chevron-down text-[10px] text-violet-500 transition-transform group-open:rotate-180"></i>
+                    </summary>
+                    <div class="border-t border-slate-200 bg-slate-50 p-2 space-y-2">
+                      ${entries.map((entry,j)=>`<div class="rounded-xl border border-violet-200 bg-white p-2.5 shadow-sm"><div class="flex items-center justify-between gap-2 mb-2"><strong class="text-xs text-violet-900">الحصة ${j+1}</strong>${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="removeStudyDayEntry(${i},'${d.iso}',${j})" class="text-rose-600 text-[10px] font-bold">حذف</button>` : ''}</div>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">الفصل</label><select ${isReadOnly || isStudentPortal ? 'disabled' : ''} onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'group',this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-bold">${(groups||[]).map(g=>`<option value="${escapeTimetableHtml(g)}" ${g===entry.group?'selected':''}>${escapeTimetableHtml(g)}</option>`).join('')}</select>
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">عنوان الدرس</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.title||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'title',this.value)" placeholder="اكتب عنوان الدرس" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">المهمة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.homework||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'homework',this.value)" placeholder="المهمة المطلوبة" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">الملاحظة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.note||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'note',this.value)" placeholder="ملاحظة أو تنبيه" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"></div>`).join('')}
+                      ${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="addStudyDayEntry(${i},'${d.iso}')" class="w-full rounded-lg border border-dashed border-violet-300 bg-violet-50 py-2 text-xs font-black text-violet-800 hover:bg-violet-100"><i class="fa-solid fa-plus ml-1"></i>إضافة حصة أخرى</button>` : ''}
+                    </div>
+                  </details>`; }).join('') : '<div class="col-span-2 text-[10px] text-slate-400 text-center py-2">أدخل تاريخ البداية والنهاية لعرض الأيام والتواريخ</div>';
+                return `<article class="rounded-xl border-2 ${shell} p-2.5 shadow-sm">
+                  <div class="flex items-center justify-between gap-2 mb-2"><strong class="text-sm text-slate-800">الأسبوع ${i+1}</strong>${badge}</div>
+                  <div class="grid grid-cols-2 gap-1.5 mb-2">
+                    <label class="text-[10px] text-slate-500">من تاريخ<input type="date" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(row.from)}" onchange="updateStudyWeek(${i},'from',this.value)" class="block w-full mt-1 rounded-md border border-slate-300 bg-white p-1.5 text-[11px]"></label>
+                    <label class="text-[10px] text-slate-500">إلى تاريخ<input type="date" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(row.to)}" onchange="updateStudyWeek(${i},'to',this.value)" class="block w-full mt-1 rounded-md border border-slate-300 bg-white p-1.5 text-[11px]"></label>
+                  </div>
+                  <div class="study-week-days grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2 mb-2 w-full min-w-0">${dayCells}</div>
+                  <div class="mt-1 rounded-md bg-indigo-50 px-2 py-1.5 text-[10px] text-indigo-800"><i class="fa-solid fa-book-open ml-1"></i>اضغط على اسم اليوم لفتح بطاقة الحصص وإضافة أكثر من حصة، مع فصل ودرس ومهمة وملاحظة مستقلة لكل حصة.</div>
+                </article>`;
+            }).join('');
+            const saveBtn = document.getElementById('saveStudyWeeksBtn');
+            if (saveBtn) saveBtn.classList.toggle('hidden', isReadOnly || isStudentPortal);
+        }
+        function getStudyDayEntries(row, date) {
+            if (!row.dailyDetails || typeof row.dailyDetails !== 'object') row.dailyDetails = {};
+            const raw = row.dailyDetails[date];
+            if (Array.isArray(raw)) return raw;
+            if (raw && typeof raw === 'object' && (raw.title || raw.homework || raw.note || raw.group)) return [ {...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)} ];
+            return [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup || (groups||[])[0] || 'الجميع'), title:String(row.topics?.[date]||''), homework:'', note:''}];
+        }
+        function updateStudyDayEntry(index, date, entryIndex, field, value) {
+            if (isReadOnly || isStudentPortal) return;
+            const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
+            const entries = getStudyDayEntries(row,date); if (!entries[entryIndex]) return;
+            entries[entryIndex][field] = String(value || '').trim(); row.dailyDetails[date] = entries;
+            if (field === 'title') { if (!row.topics || typeof row.topics !== 'object') row.topics = {}; if (entries[0]?.title) row.topics[date] = entries[0].title; }
+        }
+        function addStudyDayEntry(index, date) {
+            if (isReadOnly || isStudentPortal) return;
+            const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
+            studyDayOpenKey = `${index}-${date}`;
+            const entries = getStudyDayEntries(row,date); const used = entries.map(e=>e.group);
+            const next = (groups||[]).find(g=>!used.includes(g)) || (groups||[])[0] || 'الجميع';
+            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; renderStudyWeeksRows();
+        }
+        function removeStudyDayEntry(index, date, entryIndex) {
+            if (isReadOnly || isStudentPortal) return;
+            const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
+            studyDayOpenKey = `${index}-${date}`;
+            const entries = getStudyDayEntries(row,date); entries.splice(entryIndex,1); row.dailyDetails[date]=entries; renderStudyWeeksRows();
+        }
+        function updateStudyDayDetail(index, date, field, value) { updateStudyDayEntry(index,date,0,field,value); }
+        function updateStudyDayTopic(index, date, value) { updateStudyDayDetail(index, date, 'title', value); }
+        function updateStudyWeek(index, field, value) {
+            if (isReadOnly || isStudentPortal) return;
+            const key = studyWeeksTerm === 1 ? 'term1' : 'term2';
+            if (studyWeeksData[key]?.[index]) studyWeeksData[key][index][field] = String(value || '');
+        }
+        async function saveStudyWeeks() {
+            if (isReadOnly || isStudentPortal) return;
+            const btn = document.getElementById('saveStudyWeeksBtn');
+            const status = document.getElementById('studyWeeksSaveStatus');
+            if (btn) btn.disabled = true;
+            if (status) status.textContent = 'جارٍ حفظ توزيع الأسابيع في السحابة...';
+            try {
+                await db.collection('school_settings').doc('study_week_distribution_1448').set({
+                    ...studyWeeksData,
+                    academicYear: '1448هـ', region: 'الرياض',
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, {merge:true});
+                const targetGroup = document.getElementById('studyWeeksGroupSelect')?.value || activeGroup;
+                const selectedTermKey = studyWeeksTerm === 2 ? 'term2' : 'term1';
+                const dailyWrites = [];
+                // ربط الفصل الدراسي المحدد فقط؛ حتى لا يكتب الفصل الثاني فوق بيانات الأول عند تشابه التاريخ.
+                (studyWeeksData[selectedTermKey] || []).forEach((week, weekIndex) => {
+                    Object.entries(week.dailyDetails || {}).forEach(([date, rawEntries]) => {
+                        const entries = Array.isArray(rawEntries) ? rawEntries : [rawEntries || {}];
+                        entries.forEach(detail => {
+                            const group = String(detail.group || targetGroup || activeGroup || 'الجميع');
+                            const lesson = {date, group, title:String(detail.title || ''), titleColor:'white', homework:String(detail.homework || ''), homeworkColor:'white', note:String(detail.note || ''), noteColor:'white', source:'study_week_distribution_1448', academicTerm:selectedTermKey, studyWeek:weekIndex + 1, updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+                            dailyWrites.push(db.collection('daily_lessons').doc(`${date}__${group.replace(/\//g,'_')}`).set(lesson, {merge:true}));
+                        });
+                    });
+                });
+                await Promise.all(dailyWrites);
+                if (status) status.textContent = `تم حفظ ${selectedTermKey === 'term1' ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني'} وربط بياناته بالفصل ${targetGroup} في الصفحة الرئيسية ☁️`;
+                showToast('تم حفظ التوزيع وربط الدروس ببطاقات الصفحة الرئيسية', 'success');
+                renderDailyLessonCards();
+            } catch (error) {
+                console.error('Save study weeks error:', error);
+                if (status) status.textContent = 'تعذر الحفظ؛ تحقق من اتصال السحابة والصلاحيات';
+                showToast('فشل حفظ توزيع الأسابيع', 'warning');
+            } finally { if (btn) btn.disabled = false; }
+        }
+        function subscribeStudyWeeks() {
+            db.collection('school_settings').doc('study_week_distribution_1448').onSnapshot(doc => {
+                studyWeeksData = normalizeStudyWeeks(doc.exists ? doc.data() : {});
+                studyWeeksLoaded = true;
+                if (document.getElementById('studyWeeksModal') && !document.getElementById('studyWeeksModal').classList.contains('hidden')) renderStudyWeeksRows();
+            }, error => console.error('Study weeks listener:', error));
+        }
+
         let behaviorActionsEditorDraft = [];
 
         function openBehaviorActionsEditor() {
@@ -3306,6 +3586,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
 
         function initCloudSync() {
             subscribeMyTimetable();
+            subscribeStudyWeeks();
             db.collection('school_settings').doc('behavior_actions').onSnapshot((doc) => {
                 if (doc.exists && Array.isArray(doc.data().actions) && doc.data().actions.length) {
                     defaultActions = doc.data().actions.map(action => ({ ...action }));
