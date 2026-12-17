@@ -1109,6 +1109,10 @@
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950"><strong>الفصل الأول:</strong> اليوم الوطني ضمن الأسبوع الخامس، وإجازة الخريف ضمن الأسبوع الثالث عشر (٢٠–٢٨ نوفمبر ٢٠٢٦)، والعودة للدراسة الأحد ١٩/٦/١٤٤٨هـ.</div>
             <div class="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sky-950"><strong>الفصل الثاني:</strong> إجازة عيد الفطر من ١٩/٩/١٤٤٨هـ إلى ٥/١٠/١٤٤٨هـ (٢٦ فبراير–١٢ مارس ٢٠٢٧)، والعودة الأحد ٦/١٠/١٤٤٨هـ. كما تظهر إجازة عيد الأضحى ضمن الأسبوع الرابع عشر.</div>
           </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <span id="studyWeeksViewHint" class="text-xs font-bold text-slate-600">يعرض الأسبوع الحالي فقط لتبقى الصفحة مرتبة.</span>
+            <button id="toggleStudyWeeksViewBtn" type="button" onclick="toggleStudyWeeksView()" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-black text-white shadow hover:bg-indigo-800">عرض بقية الأسابيع</button>
+          </div>
           <div id="studyWeeksRows" class="grid grid-cols-1 gap-4 w-full min-w-0" dir="rtl"></div>
           <section class="rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl"><i class="fa-solid fa-file-pdf"></i></div><div><h4 class="font-black text-amber-950">توزيع المنهج (PDF)</h4><p class="text-xs text-amber-800 mt-1">مساحة مخصصة لإرفاق ملف توزيع المنهج لاحقًا.</p></div></div>
@@ -3288,6 +3292,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let studyWeeksData = { term1: [], term2: [] };
         let studyWeeksLoaded = false;
         let studyDayOpenKey = '';
+        let studyWeeksShowAll = false;
+        let studyWeeksAutoSaveTimer = null;
         const studyWeeksDefaultDates = {
             term1: [
                 ['2026-08-23','2026-08-27'],['2026-08-30','2026-09-03'],['2026-09-06','2026-09-10'],
@@ -3374,7 +3380,16 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             document.getElementById('studyWeeksTerm2Btn').className = studyWeeksTerm === 2 ? 'rounded-xl px-4 py-3 font-black text-sm bg-indigo-700 text-white border border-indigo-700' : 'rounded-xl px-4 py-3 font-black text-sm bg-white text-slate-700 border border-slate-300';
             const now = new Date();
             const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-            host.innerHTML = studyWeeksData[key].map((row,i) => {
+            const allWeeks = studyWeeksData[key];
+            let currentIndex = allWeeks.findIndex(row => row.from && row.to && row.from <= todayIso && todayIso <= row.to);
+            if (currentIndex < 0) currentIndex = allWeeks.findIndex(row => row.from && row.from >= todayIso);
+            if (currentIndex < 0) currentIndex = Math.max(0, allWeeks.length - 1);
+            const visibleWeeks = studyWeeksShowAll ? allWeeks.map((row,i)=>({row,i})) : [{row:allWeeks[currentIndex],i:currentIndex}];
+            const viewBtn = document.getElementById('toggleStudyWeeksViewBtn');
+            const viewHint = document.getElementById('studyWeeksViewHint');
+            if (viewBtn) viewBtn.textContent = studyWeeksShowAll ? 'إظهار الأسبوع الحالي فقط' : 'عرض بقية الأسابيع';
+            if (viewHint) viewHint.textContent = studyWeeksShowAll ? 'جميع أسابيع الفصل ظاهرة الآن.' : `يعرض الأسبوع ${currentIndex + 1} فقط؛ بقية الأسابيع مخفية ويمكن إظهارها عند الحاجة.`;
+            host.innerHTML = visibleWeeks.map(({row,i}) => {
                 const closed = !!(row.to && row.to < todayIso);
                 const current = !!(row.from && row.to && row.from <= todayIso && todayIso <= row.to);
                 const upcoming = !!(row.from && row.from > todayIso);
@@ -3397,9 +3412,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     <div class="border-t border-slate-200 bg-slate-50 p-2 space-y-2">
                       ${entries.map((entry,j)=>`<div class="rounded-xl border border-violet-200 bg-white p-2.5 shadow-sm"><div class="flex items-center justify-between gap-2 mb-2"><strong class="text-xs text-violet-900">الحصة ${j+1}</strong>${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="removeStudyDayEntry(${i},'${d.iso}',${j})" class="text-rose-600 text-[10px] font-bold">حذف</button>` : ''}</div>
                         <label class="block text-[10px] font-bold text-slate-600 mb-1">الفصل</label><select ${isReadOnly || isStudentPortal ? 'disabled' : ''} onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'group',this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-bold">${(groups||[]).map(g=>`<option value="${escapeTimetableHtml(g)}" ${g===entry.group?'selected':''}>${escapeTimetableHtml(g)}</option>`).join('')}</select>
-                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">عنوان الدرس</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.title||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'title',this.value)" placeholder="اكتب عنوان الدرس" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
-                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">المهمة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.homework||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'homework',this.value)" placeholder="المهمة المطلوبة" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
-                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">الملاحظة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.note||'')}" onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'note',this.value)" placeholder="ملاحظة أو تنبيه" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"></div>`).join('')}
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">عنوان الدرس</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.title||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'title',this.value)" placeholder="اكتب عنوان الدرس" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">المهمة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.homework||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'homework',this.value)" placeholder="المهمة المطلوبة" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">الملاحظة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.note||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'note',this.value)" placeholder="ملاحظة أو تنبيه" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"></div>`).join('')}
                       ${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="addStudyDayEntry(${i},'${d.iso}')" class="w-full rounded-lg border border-dashed border-violet-300 bg-violet-50 py-2 text-xs font-black text-violet-800 hover:bg-violet-100"><i class="fa-solid fa-plus ml-1"></i>إضافة حصة أخرى</button>` : ''}
                     </div>
                   </details>`; }).join('') : '<div class="col-span-2 text-[10px] text-slate-400 text-center py-2">أدخل تاريخ البداية والنهاية لعرض الأيام والتواريخ</div>';
@@ -3416,12 +3431,22 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const saveBtn = document.getElementById('saveStudyWeeksBtn');
             if (saveBtn) saveBtn.classList.toggle('hidden', isReadOnly || isStudentPortal);
         }
+        function toggleStudyWeeksView() { studyWeeksShowAll = !studyWeeksShowAll; renderStudyWeeksRows(); }
+
         function getStudyDayEntries(row, date) {
             if (!row.dailyDetails || typeof row.dailyDetails !== 'object') row.dailyDetails = {};
             const raw = row.dailyDetails[date];
             if (Array.isArray(raw)) return raw;
             if (raw && typeof raw === 'object' && (raw.title || raw.homework || raw.note || raw.group)) return [ {...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)} ];
             return [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup || (groups||[])[0] || 'الجميع'), title:String(row.topics?.[date]||''), homework:'', note:''}];
+        }
+        function scheduleStudyWeeksAutoSave() {
+            if (isReadOnly || isStudentPortal) return;
+            try { localStorage.setItem('study_week_distribution_1448_draft', JSON.stringify(studyWeeksData)); } catch(e) {}
+            const status = document.getElementById('studyWeeksSaveStatus');
+            if (status) status.textContent = 'تم حفظ التعديل محليًا؛ جارٍ مزامنته مع السحابة...';
+            clearTimeout(studyWeeksAutoSaveTimer);
+            studyWeeksAutoSaveTimer = setTimeout(() => saveStudyWeeks({silent:true}), 700);
         }
         function updateStudyDayEntry(index, date, entryIndex, field, value) {
             if (isReadOnly || isStudentPortal) return;
@@ -3430,6 +3455,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             entries[entryIndex][field] = String(value || '').trim(); row.dailyDetails[date] = entries;
             if (field === 'title') { if (!row.topics || typeof row.topics !== 'object') row.topics = {}; if (entries[0]?.title) row.topics[date] = entries[0].title; }
             if (date === currentDate) renderDailyLessonCards();
+            scheduleStudyWeeksAutoSave();
         }
         function addStudyDayEntry(index, date) {
             if (isReadOnly || isStudentPortal) return;
@@ -3437,13 +3463,13 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             studyDayOpenKey = `${index}-${date}`;
             const entries = getStudyDayEntries(row,date); const used = entries.map(e=>e.group);
             const next = (groups||[]).find(g=>!used.includes(g)) || (groups||[])[0] || 'الجميع';
-            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; renderStudyWeeksRows();
+            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
         }
         function removeStudyDayEntry(index, date, entryIndex) {
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
             studyDayOpenKey = `${index}-${date}`;
-            const entries = getStudyDayEntries(row,date); entries.splice(entryIndex,1); row.dailyDetails[date]=entries; renderStudyWeeksRows();
+            const entries = getStudyDayEntries(row,date); entries.splice(entryIndex,1); row.dailyDetails[date]=entries; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
         }
         function updateStudyDayDetail(index, date, field, value) { updateStudyDayEntry(index,date,0,field,value); }
         function updateStudyDayTopic(index, date, value) { updateStudyDayDetail(index, date, 'title', value); }
@@ -3451,8 +3477,10 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2';
             if (studyWeeksData[key]?.[index]) studyWeeksData[key][index][field] = String(value || '');
+            scheduleStudyWeeksAutoSave();
         }
-        async function saveStudyWeeks() {
+        async function saveStudyWeeks(options = {}) {
+            const silent = !!options.silent;
             if (isReadOnly || isStudentPortal) return;
             const btn = document.getElementById('saveStudyWeeksBtn');
             const status = document.getElementById('studyWeeksSaveStatus');
@@ -3479,18 +3507,23 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     });
                 });
                 await Promise.all(dailyWrites);
-                if (status) status.textContent = `تم حفظ ${selectedTermKey === 'term1' ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني'} وربط بياناته بالفصل ${targetGroup} في الصفحة الرئيسية ☁️`;
-                showToast('تم حفظ التوزيع وربط الدروس ببطاقات الصفحة الرئيسية', 'success');
+                if (status) status.textContent = `تم حفظ التوزيع ومزامنته مع السحابة للفصل ${targetGroup} ☁️`;
+                try { localStorage.removeItem('study_week_distribution_1448_draft'); } catch(e) {}
+                if (!silent) showToast('تم حفظ التوزيع وربط الدروس ببطاقات الصفحة الرئيسية', 'success');
                 renderDailyLessonCards();
             } catch (error) {
                 console.error('Save study weeks error:', error);
-                if (status) status.textContent = 'تعذر الحفظ؛ تحقق من اتصال السحابة والصلاحيات';
-                showToast('فشل حفظ توزيع الأسابيع', 'warning');
+                if (status) status.textContent = 'تعذر الحفظ السحابي؛ بقيت نسخة محلية مؤقتة حتى عودة الاتصال';
+                if (!silent) showToast('فشل حفظ توزيع الأسابيع', 'warning');
             } finally { if (btn) btn.disabled = false; }
         }
         function subscribeStudyWeeks() {
             db.collection('school_settings').doc('study_week_distribution_1448').onSnapshot(doc => {
-                studyWeeksData = normalizeStudyWeeks(doc.exists ? doc.data() : {});
+                let incoming = doc.exists ? doc.data() : {};
+                let hasPendingDraft = false;
+                try { const draft = localStorage.getItem('study_week_distribution_1448_draft'); if (draft) { incoming = JSON.parse(draft); hasPendingDraft = true; } } catch(e) {}
+                studyWeeksData = normalizeStudyWeeks(incoming);
+                if (hasPendingDraft && !isReadOnly && !isStudentPortal) setTimeout(() => scheduleStudyWeeksAutoSave(), 300);
                 studyWeeksLoaded = true;
                 renderDailyLessonCards();
                 if (document.getElementById('studyWeeksModal') && !document.getElementById('studyWeeksModal').classList.contains('hidden')) renderStudyWeeksRows();
