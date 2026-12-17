@@ -7416,19 +7416,19 @@ function buildAchievementPortfolioOutput(){
  const theme=achievementOutputThemes[themeKey]||achievementOutputThemes.classic;
  const css=`@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;900&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap');
  *{box-sizing:border-box}body{margin:0;background:#eef2f7;padding:22px;font-family:${font},Tahoma,Arial,sans-serif;color:${theme.text}}
- #achievementPrintArea{font-family:${font},Tahoma,Arial,sans-serif;color:${theme.text};direction:rtl;text-align:right;font-size:13px;line-height:1.9;background:#fff;max-width:210mm;min-height:297mm;margin:0 auto;padding:14mm;box-shadow:0 5px 25px #0f172a22}
- #achievementPrintArea .ap-out-header{border-bottom:4px solid ${theme.accent};padding:0 0 14px;margin-bottom:20px;text-align:center}
+ #achievementPrintArea{font-family:${font},Tahoma,Arial,sans-serif;color:${theme.text};direction:rtl;text-align:right;font-size:13px;line-height:1.75;background:#fff;max-width:210mm;min-height:297mm;margin:0 auto;padding:10mm;box-shadow:0 5px 25px #0f172a22}
+ #achievementPrintArea .ap-out-header{border-bottom:4px solid ${theme.accent};padding:0 0 9px;margin-bottom:12px;text-align:center}
  #achievementPrintArea .ap-out-header h1{font-size:27px;color:${theme.primary};margin:0 0 5px;font-weight:900}
  #achievementPrintArea .ap-out-header p{margin:3px 0;color:${theme.text}}
- #achievementPrintArea .ap-out-title{font-size:20px;color:${theme.primary};border-bottom:2px solid ${theme.accent};padding:8px 0;margin:18px 0 12px}
- #achievementPrintArea .ap-out-card{padding:13px;border:1px solid ${theme.border};border-radius:11px;margin:10px 0;background:${theme.soft}}
+ #achievementPrintArea .ap-out-title{font-size:20px;color:${theme.primary};border-bottom:2px solid ${theme.accent};padding:6px 0;margin:12px 0 8px}
+ #achievementPrintArea .ap-out-card{padding:9px;border:1px solid ${theme.border};border-radius:11px;margin:7px 0;background:${theme.soft}}
  #achievementPrintArea .ap-out-card h3{font-size:16px;color:${theme.primary};margin:0 0 7px;font-weight:800}
- #achievementPrintArea .ap-out-category{font-size:19px;color:${theme.primary};border-right:7px solid ${theme.accent};padding:8px 12px;background:${theme.soft};margin:18px 0 10px}
- #achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid;border:1px solid ${theme.border};border-radius:10px;padding:12px;margin:10px 0;background:white}
+ #achievementPrintArea .ap-out-category{font-size:18px;color:${theme.primary};border-right:6px solid ${theme.accent};padding:6px 10px;background:${theme.soft};margin:10px 0 6px;break-after:avoid-page;page-break-after:avoid}
+ #achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid;border:1px solid ${theme.border};border-radius:10px;padding:8px;margin:6px 0;background:white}
  #achievementPrintArea table{width:100%;font-size:12px;border-collapse:collapse}
  #achievementPrintArea th,#achievementPrintArea td{padding:6px;border-bottom:1px solid ${theme.border};text-align:right}
  #achievementPrintArea img{max-width:100%;max-height:150mm;object-fit:contain}
- @page{size:A4;margin:18mm 14mm 20mm;@bottom-center{content:'صفحة ' counter(page) ' من ' counter(pages);font-family:${font},Tahoma,Arial,sans-serif;font-size:10pt;color:#64748b}}@media print{body{background:#fff;padding:0}#achievementPrintArea{box-shadow:none;max-width:none;min-height:0;margin:0;padding:0} .ap-print-section{break-inside:avoid;page-break-inside:avoid}}
+ @page{size:A4;margin:8mm 8mm 11mm;@bottom-center{content:'صفحة ' counter(page) ' من ' counter(pages);font-family:${font},Tahoma,Arial,sans-serif;font-size:9pt;color:#64748b}}@media print{html,body{background:#fff!important;margin:0!important;padding:0!important}#achievementPrintArea{box-shadow:none!important;width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important}#achievementPrintArea .ap-out-category{break-after:avoid-page;page-break-after:avoid}#achievementPrintArea .ap-print-section{break-inside:avoid;page-break-inside:avoid}}
  `;
  let html=`<div id="achievementPrintArea" dir="rtl"><div class="ap-out-document"><header class="ap-out-header"><h1>ملف الإنجاز المهني</h1><p>توثيق شامل للممارسات التعليمية</p><p style="font-size:12px">إعداد المعلم: أ/ عبدالعزيز الفيفي — ثانوية الأمير عبدالمجيد</p></header>`;
  html+=`<h2 class="ap-out-title">المقدمة والبيانات الأساسية</h2>`;
