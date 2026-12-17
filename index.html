@@ -7140,6 +7140,55 @@ function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{cons
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
+
+// قاعدة بيانات محلية مخصصة لمرفقات ملف الإنجاز (لا تعتمد على مساحة localStorage).
+const AP_EVIDENCE_DB='teacher_achievement_evidence_db', AP_EVIDENCE_STORE='attachments';
+function apOpenEvidenceDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('المتصفح لا يدعم IndexedDB'));return;}
+  const req=indexedDB.open(AP_EVIDENCE_DB,1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(AP_EVIDENCE_STORE))db.createObjectStore(AP_EVIDENCE_STORE,{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('تعذر فتح قاعدة المرفقات'));
+ });
+}
+async function apEvidencePut(id,dataUrl){
+ const dbx=await apOpenEvidenceDB();
+ try{const blob=await (await fetch(dataUrl)).blob();await new Promise((resolve,reject)=>{const tx=dbx.transaction(AP_EVIDENCE_STORE,'readwrite');tx.objectStore(AP_EVIDENCE_STORE).put({id,blob,type:blob.type,updatedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+ finally{dbx.close();}
+}
+async function apEvidenceGet(id){
+ const dbx=await apOpenEvidenceDB();
+ try{return await new Promise((resolve,reject)=>{const tx=dbx.transaction(AP_EVIDENCE_STORE,'readonly');const q=tx.objectStore(AP_EVIDENCE_STORE).get(id);q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error);});}
+ finally{dbx.close();}
+}
+async function apEvidenceDelete(id){
+ if(!id)return;const dbx=await apOpenEvidenceDB();
+ try{await new Promise((resolve,reject)=>{const tx=dbx.transaction(AP_EVIDENCE_STORE,'readwrite');tx.objectStore(AP_EVIDENCE_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+ finally{dbx.close();}
+}
+function apEvidenceId(cid,sid,index){return `${cid}__${sid}__${index}`;}
+function apPortfolioWithoutEvidenceData(portfolio){
+ const copy=JSON.parse(JSON.stringify(portfolio));
+ (copy.categories||[]).forEach(cat=>(cat.sections||[]).forEach(sec=>(sec.evidence||[]).forEach(ev=>{delete ev.dataUrl;})));
+ return copy;
+}
+async function apPersistAllEvidence(){
+ const jobs=[];
+ (achievementData.categories||[]).forEach(cat=>(cat.sections||[]).forEach(sec=>(sec.evidence||[]).forEach((ev,i)=>{
+  if(ev&&ev.dataUrl){const id=ev.idbKey||apEvidenceId(cat.id,sec.id,i);ev.idbKey=id;jobs.push(apEvidencePut(id,ev.dataUrl));}
+ })));
+ await Promise.all(jobs);
+}
+async function apHydrateAllEvidence(){
+ const jobs=[];
+ (achievementData.categories||[]).forEach(cat=>(cat.sections||[]).forEach(sec=>(sec.evidence||[]).forEach((ev,i)=>{
+  if(!ev)return;
+  const id=ev.idbKey||apEvidenceId(cat.id,sec.id,i);ev.idbKey=id;
+  if(!ev.dataUrl)jobs.push((async()=>{const record=await apEvidenceGet(id);if(record&&record.blob)ev.dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(record.blob);});})());
+  else jobs.push(apEvidencePut(id,ev.dataUrl)); // ترحيل الشواهد القديمة من localStorage إلى IndexedDB
+ })));
+ await Promise.all(jobs);
+}
 async function loadAchievementPortfolio(){
  const status=document.getElementById('achievementSaveStatus');
  let local=null, cloud=null, cloudReadOk=false;
@@ -7171,7 +7220,18 @@ async function loadAchievementPortfolio(){
  if(Array.isArray(achievementData.frontFields))achievementFrontFields=achievementData.frontFields;
  achievementFrontMatter={...achievementFrontMatter,...(achievementData.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((achievementData.frontMatter||{}).cv||{})}};
  if(achievementFrontMatter.cv.contact){const old=achievementFrontMatter.cv.contact;if(String(old).includes('@'))achievementFrontMatter.cv.email=achievementFrontMatter.cv.email||old;else achievementFrontMatter.cv.phone=achievementFrontMatter.cv.phone||old;delete achievementFrontMatter.cv.contact;}
- achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();
+ // إذا كانت نسخة الجهاز القديمة تحتوي مرفقات ولم تكن النسخة السحابية تحملها، احتفظ بالمرفقات المحلية المطابقة.
+ try{
+  if(local&&Array.isArray(local.categories)){
+   for(const lc of local.categories){const cc=(achievementData.categories||[]).find(x=>x.id===lc.id);if(!cc)continue;
+    for(const ls of (lc.sections||[])){const cs=(cc.sections||[]).find(x=>x.id===ls.id);if(!cs)continue;
+     (ls.evidence||[]).forEach((lev,i)=>{if(lev&&(lev.dataUrl||lev.idbKey)){cs.evidence=Array.isArray(cs.evidence)?cs.evidence:[];if(!cs.evidence[i]||(!cs.evidence[i].dataUrl&&!cs.evidence[i].idbKey))cs.evidence[i]={...lev};}});
+    }
+   }
+  }
+ }catch(mergeError){console.warn('Local evidence merge skipped:',mergeError);}
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
+ try{await apHydrateAllEvidence();}catch(e){console.error('IndexedDB evidence restore/migration failed:',e);if(status)status.textContent='تعذر استرجاع بعض الشواهد من التخزين المحلي: '+(e.message||e);} achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();
  if(cloudReadOk&&cloud&&Array.isArray(cloud.categories)&&Number(achievementData.clientUpdatedAt||0)<=Number(cloud.clientUpdatedAt||0)&&status)status.textContent='تم تحميل ملف الإنجاز من السحابة بنجاح.';
  startAchievementRealtimeSync();
 }
@@ -7180,9 +7240,10 @@ let achievementRealtimeUnsubscribe=null, achievementPendingRemote=null;
 function applyAchievementRemotePortfolio(remote){
  if(!remote||!Array.isArray(remote.categories))return;
  achievementData=remote;
+ apHydrateAllEvidence().then(()=>renderAchievementCategories()).catch(e=>console.warn('Remote evidence hydration:',e));
  achievementFrontFields=Array.isArray(remote.frontFields)?remote.frontFields:achievementFrontFields;
  achievementFrontMatter={...achievementFrontMatter,...(remote.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((remote.frontMatter||{}).cv||{})}};
- try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(remote));}catch(e){console.warn('Achievement remote cache update failed:',e)}
+ try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(remote)));}catch(e){console.warn('Achievement remote cache update failed:',e)}
  renderAchievementFrontMatter();
  renderAchievementCategories();
  const status=document.getElementById('achievementSaveStatus');
@@ -7238,17 +7299,18 @@ function getAchievementSection(cid,sid){const c=achievementData.categories.find(
 function updateAchievementText(cid,sid,key,val){const s=getAchievementSection(cid,sid);if(s){s[key]=val;scheduleAchievementSave()}}
 function deleteAchievementSection(cid,sid){if(!confirm('هل تريد حذف هذا القسم وجميع شواهده؟'))return;const c=achievementData.categories.find(x=>x.id===cid);if(c){c.sections=c.sections.filter(x=>x.id!==sid);renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');scheduleAchievementSave()}}
 function setAchievementEvidenceSlots(cid,sid,count){const sec=getAchievementSection(cid,sid);if(!sec)return;const n=Math.max(1,Math.min(15,Number(count)||1));sec.evidenceSlots=n;sec.evidence=Array.from({length:n},(_,i)=>sec.evidence[i]||{caption:''});renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');document.getElementById(`${cid}-${sid}-editor`)?.classList.remove('hidden');scheduleAchievementSave()}
-async function addAchievementEvidence(cid,sid,files,input,index){const sec=getAchievementSection(cid,sid),file=files&&files[0];if(!sec||!file)return;const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);if(!(file.type.startsWith('image/')||isPdf)){alert('يسمح بإضافة الصور أو ملفات PDF فقط.');input.value='';return;}if(isPdf&&file.size>1200*1024){alert('حجم ملف PDF أكبر من 1.2 ميجابايت. قلّل حجمه ثم أعد اختياره لضمان حفظه محليًا.');input.value='';return;}try{let dataUrl;if(isPdf){dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});}else{dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1500/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.72));};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)});}sec.evidence=Array.isArray(sec.evidence)?sec.evidence:[];sec.evidence[index]={...(sec.evidence[index]||{}),dataUrl,type:isPdf?'application/pdf':'image/jpeg',name:file.name,caption:sec.evidence[index]?.caption||file.name};sec.evidenceSlots=Math.max(Number(sec.evidenceSlots||0),index+1);if(input)input.value='';renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');document.getElementById(`${cid}-${sid}-editor`)?.classList.remove('hidden');scheduleAchievementSave();const status=document.getElementById('achievementSaveStatus');if(status)status.textContent='تمت إضافة الشاهد وحفظه محليًا على هذا الجهاز. أضف بقية الشواهد ثم عاين واطبع.';}catch(e){console.error(e);alert('تعذرت قراءة الملف. حاول اختيار ملف آخر.')}}
+async function addAchievementEvidence(cid,sid,files,input,index){const sec=getAchievementSection(cid,sid),file=files&&files[0];if(!sec||!file)return;const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);if(!(file.type.startsWith('image/')||isPdf)){alert('يسمح بإضافة الصور أو ملفات PDF فقط.');input.value='';return;}if(isPdf&&file.size>1200*1024){alert('حجم ملف PDF أكبر من 1.2 ميجابايت. قلّل حجمه ثم أعد اختياره لضمان حفظه محليًا.');input.value='';return;}try{let dataUrl;if(isPdf){dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});}else{dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1500/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.72));};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)});}sec.evidence=Array.isArray(sec.evidence)?sec.evidence:[];sec.evidence[index]={...(sec.evidence[index]||{}),dataUrl,type:isPdf?'application/pdf':'image/jpeg',name:file.name,caption:sec.evidence[index]?.caption||file.name,idbKey:apEvidenceId(cid,sid,index)};await apEvidencePut(sec.evidence[index].idbKey,dataUrl);sec.evidenceSlots=Math.max(Number(sec.evidenceSlots||0),index+1);if(input)input.value='';renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');document.getElementById(`${cid}-${sid}-editor`)?.classList.remove('hidden');scheduleAchievementSave();const status=document.getElementById('achievementSaveStatus');if(status)status.textContent='تمت إضافة الشاهد وحفظه محليًا على هذا الجهاز. أضف بقية الشواهد ثم عاين واطبع.';}catch(e){console.error(e);alert('تعذرت قراءة الملف. حاول اختيار ملف آخر.')}}
 function updateAchievementEvidenceCaption(cid,sid,i,v){const s=getAchievementSection(cid,sid);if(s?.evidence[i]){s.evidence[i].caption=v;scheduleAchievementSave()}}
-function removeAchievementEvidence(cid,sid,i){const s=getAchievementSection(cid,sid);if(s){s.evidence[i]={caption:''};renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');document.getElementById(`${cid}-${sid}-editor`)?.classList.remove('hidden');scheduleAchievementSave()}}
+async function removeAchievementEvidence(cid,sid,i){const s=getAchievementSection(cid,sid);if(s){const old=s.evidence[i];if(old?.idbKey)try{await apEvidenceDelete(old.idbKey)}catch(e){console.warn('Evidence delete failed:',e)}s.evidence[i]={caption:''};renderAchievementCategories();document.getElementById(cid+'-body')?.classList.remove('hidden');document.getElementById(`${cid}-${sid}-editor`)?.classList.remove('hidden');scheduleAchievementSave()}}
 function scheduleAchievementSave(){
  const status=document.getElementById('achievementSaveStatus');
  try{
   achievementData.frontMatter=achievementFrontMatter;
   achievementData.frontFields=achievementFrontFields;
   achievementData.clientUpdatedAt=Date.now();
-  localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));
-  if(status)status.textContent='تم حفظ التعديل على هذا الجهاز؛ جارٍ حفظه سحابيًا تلقائيًا...';
+  apPersistAllEvidence().then(()=>{try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(achievementData)));}catch(storageError){console.warn('Achievement metadata cache failed:',storageError);}}).catch(e=>{console.error('IndexedDB evidence save failed:',e);if(status)status.textContent='تعذر حفظ أحد الشواهد في قاعدة البيانات المحلية: '+(e.message||e);});
+  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(achievementData)));}catch(storageError){console.warn('Achievement metadata cache failed:',storageError);}
+  if(status)status.textContent='تم حفظ بيانات الملف والشواهد محليًا؛ جارٍ الحفظ السحابي...';
  }catch(e){console.error('Achievement local save failed:',e);if(status)status.textContent='تعذر الحفظ المحلي؛ ستتم محاولة الحفظ السحابي...'}
  clearTimeout(achievementSaveTimer);
  achievementSaveTimer=setTimeout(()=>{saveAchievementPortfolio();},350);
@@ -7273,7 +7335,7 @@ function scheduleAchievementSave(){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 // حفظ نسخة الجهاز فور مغادرة الصفحة كشبكة أمان، دون الاعتماد على زر يدوي.
-window.addEventListener('pagehide',()=>{try{achievementData.frontMatter=achievementFrontMatter;achievementData.frontFields=achievementFrontFields;localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));}catch(e){console.warn('Achievement pagehide backup failed:',e)}});
+window.addEventListener('pagehide',()=>{try{achievementData.frontMatter=achievementFrontMatter;achievementData.frontFields=achievementFrontFields;localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(achievementData)));}catch(e){console.warn('Achievement pagehide backup failed:',e)}});
 let achievementSaveInFlight=false, achievementSaveRequested=false;
 async function saveAchievementPortfolio(){
  const status=document.getElementById('achievementSaveStatus');
@@ -7286,12 +7348,13 @@ async function saveAchievementPortfolio(){
   achievementData.frontMatter=achievementFrontMatter;
   achievementData.frontFields=achievementFrontFields;
   achievementData.clientUpdatedAt=Date.now();
-  const payload=JSON.parse(JSON.stringify(achievementData));
+  await apPersistAllEvidence();
+  const payload=JSON.parse(JSON.stringify(apPortfolioWithoutEvidenceData(achievementData)));
   // المرفقات المحلية تبقى على الجهاز ولا تُرسل إلى Firestore لتجنب حدود حجم المستند.
-  payload.categories=(payload.categories||[]).map(cat=>({...cat,sections:(cat.sections||[]).map(sec=>({...sec,evidence:(sec.evidence||[]).map(ev=>{const clean={...ev};delete clean.dataUrl;return clean;})}))}));
+  // بيانات المرفقات الوصفية فقط تُرسل إلى Firestore؛ محتوى الملفات يبقى في IndexedDB.
   // صيغة Firestore: كائنات داخل المصفوفة بدل مصفوفات متداخلة.
   payload.frontFields=achievementFrontFieldsToCloud(achievementFrontFields);
-  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(achievementData));}catch(localError){console.warn('Achievement local backup failed:',localError);}
+  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(achievementData)));}catch(localError){console.warn('Achievement local backup failed:',localError);}
   if(status)status.textContent='جارٍ إرسال ملف الإنجاز إلى السحابة...';
   const ref=db.collection('school_settings').doc('teacher_achievement_portfolio');
   await ref.set({portfolio:payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),clientUpdatedAt:payload.clientUpdatedAt},{merge:true});
