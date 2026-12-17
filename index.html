@@ -1160,8 +1160,13 @@
         </div>
         <div class="p-3 sm:p-5">
           <div class="mb-5 rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-4">
-            <div class="flex items-center justify-between gap-2 mb-3"><div><h3 class="font-black text-slate-900">📘 مقدمة الملف والبيانات الأساسية</h3><p class="text-xs text-slate-500 mt-1">تظهر هذه الصفحات في بداية ملف الإنجاز عند الطباعة.</p></div><span class="text-xs font-bold text-amber-700">الجزء الأول</span></div>
-            <div id="achievementFrontMatter" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <button type="button" onclick="toggleAchievementFrontMatter()" aria-expanded="false" aria-controls="achievementFrontMatterWrap" class="w-full flex items-center justify-between gap-3 text-right">
+              <span><span class="block font-black text-slate-900">📘 مقدمة الملف والبيانات الأساسية</span><span class="block text-xs text-slate-500 mt-1">اضغط لفتح المقدمة والسيرة الذاتية وتعديل البيانات.</span></span>
+              <span class="flex items-center gap-2 shrink-0"><span class="text-xs font-bold text-amber-700">الجزء الأول</span><i id="achievementFrontMatterChevron" class="fa-solid fa-chevron-down text-amber-700 transition-transform"></i></span>
+            </button>
+            <div id="achievementFrontMatterWrap" class="hidden mt-4">
+              <div id="achievementFrontMatter" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
           </div>
           <div class="flex flex-wrap justify-between items-center gap-2 mb-4"><div><h3 class="font-black text-slate-800">مجالات ملف الإنجاز والشواهد</h3><p class="text-xs text-slate-500 mt-1">افتح أي مجال لإضافة أقسامك وشواهدك المصورة.</p></div><button onclick="addAchievementCategory()" class="rounded-xl bg-indigo-700 text-white px-4 py-2 text-sm font-black"><i class="fa-solid fa-plus ml-1"></i> إضافة مجال جديد</button></div>
           <div id="achievementCategories" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -7040,6 +7045,7 @@ async function loadAchievementPortfolio(){
  achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();if(status)status.textContent='ملف الإنجاز جاهز؛ تُحفظ التعديلات تلقائيًا.';
 }
 function renderAchievementCategories(){const host=document.getElementById('achievementCategories');if(!host)return;host.innerHTML=(achievementData.categories||[]).map((cat,ci)=>`<article class="ap-category"><button class="ap-cat-head" type="button" onclick="toggleAchievementCategory('${cat.id}')"><span class="ap-color" style="background:${apEsc(cat.color||achievementColors[ci%achievementColors.length])}"></span><span class="flex-1 min-w-0"><b class="block text-base text-slate-900">${apEsc(cat.name)}</b><small class="text-slate-500">${cat.sections.length} أقسام / ${cat.sections.reduce((n,x)=>n+(x.evidence||[]).length,0)} شواهد</small></span><i class="fa-solid fa-chevron-down text-slate-400"></i></button><div id="${cat.id}-body" class="hidden px-3 pb-4"><div class="flex flex-wrap justify-between gap-2"><button onclick="addAchievementSection('${cat.id}')" class="rounded-lg bg-teal-700 text-white px-3 py-2 text-xs font-black">+ إضافة قسم</button><button onclick="renameAchievementCategory('${cat.id}')" class="rounded-lg bg-slate-100 text-slate-700 px-3 py-2 text-xs font-bold">تعديل اسم المجال</button></div>${cat.sections.map((sec,si)=>renderAchievementSection(cat,sec,si)).join('')||'<p class="text-xs text-slate-400 text-center py-5">لم تتم إضافة أقسام بعد.</p>'}</div></article>`).join('');}
+function toggleAchievementFrontMatter(){const wrap=document.getElementById('achievementFrontMatterWrap');const btn=wrap?.previousElementSibling; if(!wrap)return;const opening=wrap.classList.contains('hidden');wrap.classList.toggle('hidden');btn?.setAttribute('aria-expanded',String(opening));document.getElementById('achievementFrontMatterChevron')?.classList.toggle('rotate-180',opening)}
 function toggleAchievementCategory(id){document.getElementById(id+'-body')?.classList.toggle('hidden')}
 function addAchievementCategory(){const name=prompt('اسم المجال الجديد:');if(!name?.trim())return;const id='apc'+Date.now();achievementData.categories.push({id,name:name.trim(),color:achievementColors[achievementData.categories.length%achievementColors.length],sections:[]});renderAchievementCategories();document.getElementById(id+'-body')?.classList.remove('hidden');scheduleAchievementSave();}
 function renameAchievementCategory(id){const c=achievementData.categories.find(x=>x.id===id);if(!c)return;const n=prompt('تعديل اسم المجال:',c.name);if(n?.trim()){c.name=n.trim();renderAchievementCategories();document.getElementById(id+'-body')?.classList.remove('hidden');scheduleAchievementSave();}}
