@@ -7096,6 +7096,35 @@ function updateAchievementFront(key,value){achievementFrontMatter[key]=value;sch
 function updateAchievementCV(key,value){achievementFrontMatter.cv=achievementFrontMatter.cv||{};achievementFrontMatter.cv[key]=value;scheduleAchievementSave()}
 let achievementSaveTimer=null, achievementLoaded=false;
 function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{const digits='٠١٢٣٤٥٦٧٨٩';const persian='۰۱۲۳۴۵۶۷۸۹';const i=digits.indexOf(d);return String(i>=0?i:persian.indexOf(d));});}
+// تحويل الأرقام إلى الإنجليزية فور الكتابة داخل ملف الإنجاز، مع الحفاظ على موضع المؤشر.
+(function bindAchievementEnglishDigits(){
+ const convert=value=>String(value??'').replace(/[٠-٩۰-۹]/g,d=>{
+  const a='٠١٢٣٤٥٦٧٨٩',p='۰۱۲۳۴۵۶۷۸۹',i=a.indexOf(d);return String(i>=0?i:p.indexOf(d));
+ });
+ function normalize(el){
+  if(!el||!(/^(INPUT|TEXTAREA)$/.test(el.tagName)))return;
+  if(el.type==='file')return;
+  const before=el.value, start=el.selectionStart, end=el.selectionEnd;
+  const after=convert(before);
+  if(before===after)return;
+  el.value=after;
+  try{
+   const newStart=start==null?after.length:convert(before.slice(0,start)).length;
+   const newEnd=end==null?newStart:convert(before.slice(0,end)).length;
+   el.setSelectionRange(newStart,newEnd);
+  }catch(_){}
+ }
+ function bind(){
+  const modal=document.getElementById('achievementPortfolioModal');
+  if(!modal||modal.dataset.englishDigitsBound)return;
+  modal.dataset.englishDigitsBound='1';
+  modal.addEventListener('input',e=>normalize(e.target),true);
+  modal.addEventListener('change',e=>normalize(e.target),true);
+  modal.addEventListener('paste',e=>setTimeout(()=>normalize(e.target),0),true);
+  modal.addEventListener('focusout',e=>normalize(e.target),true);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+})();
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
