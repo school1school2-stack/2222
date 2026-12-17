@@ -3292,6 +3292,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let studyWeeksData = { term1: [], term2: [] };
         let studyWeeksLoaded = false;
         let studyDayOpenKey = '';
+        let studyWeeksDirty = false;
         let studyWeeksShowAll = false;
         let studyWeeksAutoSaveTimer = null;
         const studyWeeksDefaultDates = {
@@ -3402,7 +3403,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     : upcoming
                       ? '<span class="text-[10px] rounded-full bg-amber-100 text-amber-800 px-2 py-1"><i class="fa-regular fa-clock ml-1"></i>قريبًا</span>'
                       : '<span class="text-[10px] rounded-full bg-slate-100 text-slate-600 px-2 py-1">بانتظار التواريخ</span>';
-                const dayCells = days.length ? days.map(d => { const raw = row.dailyDetails?.[d.iso]; const entries = Array.isArray(raw) ? raw : (raw && (raw.title || raw.homework || raw.note || raw.group) ? [{...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)}] : [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup),title:row.topics?.[d.iso] || '',homework:'',note:''}]); const filled = entries.filter(e=>e.title||e.homework||e.note).length; return `<details ${studyDayOpenKey === `${i}-${d.iso}` ? 'open' : ''} class="study-day-card group rounded-xl border-2 min-w-0 ${d.isToday ? 'study-today-cell border-sky-400 bg-sky-50' : 'border-slate-200 bg-white'} shadow-sm overflow-hidden">
+                const dayCells = days.length ? days.map(d => { const raw = row.dailyDetails?.[d.iso]; const entries = Array.isArray(raw) ? raw : (raw && (raw.title || raw.homework || raw.note || raw.group) ? [{...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)}] : [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup),title:row.topics?.[d.iso] || '',homework:'',note:''}]); const filled = entries.filter(e=>e.title||e.homework||e.note).length; return `<details ontoggle="studyDayOpenKey = this.open ? '${i}-${d.iso}' : (studyDayOpenKey === '${i}-${d.iso}' ? '' : studyDayOpenKey)" ${studyDayOpenKey === `${i}-${d.iso}` ? 'open' : ''} class="study-day-card group rounded-xl border-2 min-w-0 ${d.isToday ? 'study-today-cell border-sky-400 bg-sky-50' : 'border-slate-200 bg-white'} shadow-sm overflow-hidden">
                     <summary class="list-none cursor-pointer select-none p-2.5 flex flex-col items-center gap-1.5 text-center hover:bg-violet-50/70">
                       <span class="font-black text-sm text-slate-800">${d.name}${d.isToday ? ' • اليوم' : ''}</span>
                       <span class="text-[10px] text-slate-500">${d.date} هـ · ${d.gregorian} م</span>
@@ -3452,7 +3453,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
             const entries = getStudyDayEntries(row,date); if (!entries[entryIndex]) return;
-            entries[entryIndex][field] = String(value || '').trim(); row.dailyDetails[date] = entries;
+            entries[entryIndex][field] = String(value ?? ''); row.dailyDetails[date] = entries; studyWeeksDirty = true;
             if (field === 'title') { if (!row.topics || typeof row.topics !== 'object') row.topics = {}; if (entries[0]?.title) row.topics[date] = entries[0].title; }
             if (date === currentDate) renderDailyLessonCards();
             scheduleStudyWeeksAutoSave();
@@ -3463,20 +3464,20 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             studyDayOpenKey = `${index}-${date}`;
             const entries = getStudyDayEntries(row,date); const used = entries.map(e=>e.group);
             const next = (groups||[]).find(g=>!used.includes(g)) || (groups||[])[0] || 'الجميع';
-            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
+            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; studyWeeksDirty = true; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
         }
         function removeStudyDayEntry(index, date, entryIndex) {
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
             studyDayOpenKey = `${index}-${date}`;
-            const entries = getStudyDayEntries(row,date); entries.splice(entryIndex,1); row.dailyDetails[date]=entries; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
+            const entries = getStudyDayEntries(row,date); entries.splice(entryIndex,1); row.dailyDetails[date]=entries; studyWeeksDirty = true; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
         }
         function updateStudyDayDetail(index, date, field, value) { updateStudyDayEntry(index,date,0,field,value); }
         function updateStudyDayTopic(index, date, value) { updateStudyDayDetail(index, date, 'title', value); }
         function updateStudyWeek(index, field, value) {
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2';
-            if (studyWeeksData[key]?.[index]) studyWeeksData[key][index][field] = String(value || '');
+            if (studyWeeksData[key]?.[index]) { studyWeeksData[key][index][field] = String(value || ''); studyWeeksDirty = true; }
             scheduleStudyWeeksAutoSave();
         }
         async function saveStudyWeeks(options = {}) {
@@ -3507,6 +3508,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                     });
                 });
                 await Promise.all(dailyWrites);
+                studyWeeksDirty = false;
                 if (status) status.textContent = `تم حفظ التوزيع ومزامنته مع السحابة للفصل ${targetGroup} ☁️`;
                 try { localStorage.removeItem('study_week_distribution_1448_draft'); } catch(e) {}
                 if (!silent) showToast('تم حفظ التوزيع وربط الدروس ببطاقات الصفحة الرئيسية', 'success');
@@ -3522,11 +3524,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 let incoming = doc.exists ? doc.data() : {};
                 let hasPendingDraft = false;
                 try { const draft = localStorage.getItem('study_week_distribution_1448_draft'); if (draft) { incoming = JSON.parse(draft); hasPendingDraft = true; } } catch(e) {}
-                studyWeeksData = normalizeStudyWeeks(incoming);
-                if (hasPendingDraft && !isReadOnly && !isStudentPortal) setTimeout(() => scheduleStudyWeeksAutoSave(), 300);
+                // لا تستبدل ما يكتبه المستخدم بلقطة سحابية متأخرة؛ هذا كان يغلق بطاقة اليوم ويمسح النص أثناء الإدخال.
+                if (!studyWeeksDirty) studyWeeksData = normalizeStudyWeeks(incoming);
+                if (hasPendingDraft && !isReadOnly && !isStudentPortal) { studyWeeksDirty = true; setTimeout(() => scheduleStudyWeeksAutoSave(), 300); }
                 studyWeeksLoaded = true;
                 renderDailyLessonCards();
-                if (document.getElementById('studyWeeksModal') && !document.getElementById('studyWeeksModal').classList.contains('hidden')) renderStudyWeeksRows();
+                if (!studyWeeksDirty && document.getElementById('studyWeeksModal') && !document.getElementById('studyWeeksModal').classList.contains('hidden')) renderStudyWeeksRows();
             }, error => console.error('Study weeks listener:', error));
         }
 
