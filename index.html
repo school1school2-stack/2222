@@ -7652,7 +7652,7 @@ function apBuildReportDocument(r,images={}){
  *{box-sizing:border-box}body{font-family:'Noto Naskh Arabic',Tahoma,Arial,sans-serif;color:#243746;margin:0;padding:16px;background:#edf2f5;line-height:1.85}
  .page{max-width:190mm;margin:auto;background:#fff;padding:10mm;border-radius:14px;border:1px solid #dce6ec;box-shadow:0 8px 30px #18354a12}
  .top{text-align:center;margin-bottom:18px;padding:20px 14px 16px;border-radius:13px;background:linear-gradient(120deg,#123b59,#087e83);color:#fff}
- .top .ministry{font-size:13px;font-weight:800;opacity:.95}.top .school{font-size:20px;font-weight:900;margin-top:5px}
+ .top .ministry{font-size:13px;font-weight:800;opacity:.95;display:flex;flex-direction:column;align-items:center;gap:2px}.top .school{font-size:20px;font-weight:900;margin-top:5px}
  .top h1{font-size:22px;margin:17px 0 0;color:#fff;padding-top:12px;border-top:1px solid #ffffff55}
  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .field{border:1px solid #dce6ec;border-radius:10px;padding:9px 12px;min-height:48px;background:#fbfdff}
@@ -7664,20 +7664,28 @@ function apBuildReportDocument(r,images={}){
  .sign .role{font-size:12px;color:#087e83;font-weight:800;margin-bottom:8px}
  .sign .name{font-size:15px;font-weight:900;color:#243746;min-height:28px}
  .sign img{display:block;max-width:140px;max-height:65px;object-fit:contain;margin:7px auto 0}
- .witnesses{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
- .witnesses img{width:100%;max-height:220px;object-fit:contain;border:1px solid #dce6ec;border-radius:10px;padding:5px}
+ .witnesses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px;align-items:start}
+ .witness-card{border:1px solid #d5e4e8;border-radius:12px;padding:10px;background:#fbfefe;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;break-inside:avoid;page-break-inside:avoid}
+ .witness-card .caption{font-size:12px;font-weight:800;color:#087e83;margin-bottom:7px}
+ .witness-card img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:7px;background:#fff}
+ .witnesses.single{grid-template-columns:minmax(0,1fr)}
+ .witnesses.single .witness-card{width:100%;max-width:100%;justify-self:stretch}
+ .witnesses.single .witness-card img{max-height:520px;width:100%;object-fit:contain}
+ .witnesses.double .witness-card img{max-height:300px}
+ .section.witness-section{break-inside:avoid;page-break-inside:avoid}
+ @media(max-width:560px){.witnesses{grid-template-columns:1fr}.witnesses .witness-card img{max-height:420px}}
  .barcode{display:flex;flex-direction:column;align-items:center;margin-top:12px}.barcode img{width:105px;height:105px;object-fit:contain}
  @page{size:A4;margin:11mm}@media print{body{background:#fff;padding:0}.page{max-width:none;margin:0;padding:0;border:0;box-shadow:none;border-radius:0}.field,.text,.section,.signs{break-inside:avoid;page-break-inside:avoid}}
  @media(max-width:560px){body{padding:7px}.page{padding:14px}.grid{grid-template-columns:1fr}.signs{gap:8px}.sign .name{font-size:13px}}
  </style></head><body><main class="page">
- <header class="top"><div class="ministry">وزارة التعليم · الإدارة العامة للتعليم بمنطقة الرياض</div><div class="school">ثانوية الأمير عبدالمجيد بن عبدالعزيز</div><div style="display:inline-block;margin-top:12px;padding:3px 14px;border:1px solid #ffffff88;border-radius:20px;font-size:12px">${esc(r.reportType||'تقرير')}</div><h1>${esc(r.title||'تقرير برنامج أو مبادرة')}</h1>${r.strategyName?`<div style="margin-top:7px;font-size:14px;font-weight:800">اسم الاستراتيجية: ${esc(r.strategyName)}</div>`:''}</header>
+ <header class="top"><div class="ministry"><span>وزارة التعليم</span><span>الإدارة العامة للتعليم بمنطقة الرياض</span></div><div class="school">ثانوية الأمير عبدالمجيد بن عبدالعزيز</div><div style="display:inline-block;margin-top:12px;padding:3px 14px;border:1px solid #ffffff88;border-radius:20px;font-size:12px">${esc(r.reportType||'تقرير')}</div><h1>${esc(r.title||'تقرير برنامج أو مبادرة')}</h1>${r.strategyName?`<div style="margin-top:7px;font-size:14px;font-weight:800">اسم الاستراتيجية: ${esc(r.strategyName)}</div>`:''}</header>
  ${meta.length?`<div class="grid">${meta.map(x=>`<div class="field"><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join('')}</div>`:''}
  ${[['الأهداف',r.goals],['خطوات التنفيذ / الوصف',r.steps],['النتائج والتوصيات',r.results]].filter(x=>x[1]&&String(x[1]).trim()).map(x=>`<section class="section"><h2>${esc(x[0])}</h2><div class="text">${lineText(x[1])}</div></section>`).join('')}
  <div class="signs">
   <div class="sign"><div class="role">إعداد التقرير</div><div class="name">${lineText(r.rightSign||'أ/ عبدالعزيز الفيفي')}</div>${images.stamp?`<img src="${images.stamp}" alt="التوقيع والختم">`:''}</div>
   <div class="sign"><div class="role">مدير المدرسة</div><div class="name">${lineText(r.leftSign||'د/ عبدالله بن ظافر الشهري')}</div></div>
  </div>
- ${images.witness1||images.witness2?`<section class="section"><h2>الشواهد</h2><div class="witnesses">${images.witness1?`<img src="${images.witness1}" alt="الشاهد الأول">`:''}${images.witness2?`<img src="${images.witness2}" alt="الشاهد الثاني">`:''}</div></section>`:''}
+ ${images.witness1||images.witness2?`<section class="section witness-section"><h2>الشواهد</h2><div class="witnesses ${images.witness1&&images.witness2?'double':'single'}">${images.witness1?`<div class="witness-card"><div class="caption">الشاهد الأول</div><img src="${images.witness1}" alt="الشاهد الأول"></div>`:''}${images.witness2?`<div class="witness-card"><div class="caption">الشاهد الثاني</div><img src="${images.witness2}" alt="الشاهد الثاني"></div>`:''}</div></section>`:''}
  ${barcode}</main></body></html>`;
 }
 function decorateAchievementReportFields(){
