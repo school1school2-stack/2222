@@ -2810,10 +2810,11 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         const selected = String(activeGroup || 'الجميع').trim();
                         if (selected !== 'الجميع' && group && group !== selected) return;
                         if (!(String(entry.title || '').trim() || String(entry.homework || '').trim() || String(entry.note || '').trim())) return;
-                        found.push({ ...entry, group: group || (selected !== 'الجميع' ? selected : 'عام'), academicTerm: termKey });
+                        found.push({ ...entry, period: Math.max(1, Number(entry.period) || 99), group: group || (selected !== 'الجميع' ? selected : 'عام'), academicTerm: termKey });
                     });
                 });
             });
+            found.sort((a,b) => a.period - b.period || String(a.group).localeCompare(String(b.group), 'ar'));
             return found;
         }
 
@@ -2841,7 +2842,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const hasTitle = Boolean(titleText && titleText.trim() !== '');
             // اعرض كل حصة كسطر مستقل في بطاقة عنوان الدرس، مع إظهار الفصل بوضوح.
             if (hasDistributed) {
-                titleEl.innerHTML = distributed.map((entry, i) => `<div class="py-1 ${i ? 'border-t border-indigo-100' : ''}"><span class="text-[10px] font-black text-indigo-600">الحصة ${i + 1} · ${escapeTimetableHtml(entry.group || 'عام')}</span><span class="block text-sm sm:text-base font-black text-slate-800">${escapeTimetableHtml(entry.title || 'لم يُحدد عنوان الدرس')}</span></div>`).join('');
+                titleEl.innerHTML = distributed.map((entry, i) => `<div class="py-1 ${i ? 'border-t border-indigo-100' : ''}"><span class="text-[10px] font-black text-indigo-600">الحصة ${entry.period < 99 ? entry.period : i + 1} · ${escapeTimetableHtml(entry.group || 'عام')}</span><span class="block text-sm sm:text-base font-black text-slate-800">${escapeTimetableHtml(entry.title || 'لم يُحدد عنوان الدرس')}</span></div>`).join('');
             } else {
                 titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
             }
@@ -3563,8 +3564,9 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                       <i class="fa-solid fa-chevron-down text-[10px] text-violet-500 transition-transform group-open:rotate-180"></i>
                     </summary>
                     <div class="border-t border-slate-200 bg-slate-50 p-2 space-y-2">
-                      ${entries.map((entry,j)=>`<div class="rounded-xl border border-violet-200 bg-white p-2.5 shadow-sm"><div class="flex items-center justify-between gap-2 mb-2"><strong class="text-xs text-violet-900">الحصة ${j+1}</strong>${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="removeStudyDayEntry(${i},'${d.iso}',${j})" class="text-rose-600 text-[10px] font-bold">حذف</button>` : ''}</div>
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">الفصل</label><select ${isReadOnly || isStudentPortal ? 'disabled' : ''} onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'group',this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-bold">${(groups||[]).map(g=>`<option value="${escapeTimetableHtml(g)}" ${g===entry.group?'selected':''}>${escapeTimetableHtml(g)}</option>`).join('')}</select>
+                      ${entries.map((entry,j)=>`<div class="rounded-xl border border-violet-200 bg-white p-2.5 shadow-sm"><div class="flex items-center justify-between gap-2 mb-2"><strong class="text-xs text-violet-900">الحصة ${Number(entry.period)||j+1}</strong>${!isReadOnly && !isStudentPortal ? `<button type="button" onclick="removeStudyDayEntry(${i},'${d.iso}',${j})" class="text-rose-600 text-[10px] font-bold">حذف</button>` : ''}</div>
+                        <label class="block text-[10px] font-bold text-slate-600 mb-1">رقم الحصة</label><select ${isReadOnly || isStudentPortal ? 'disabled' : ''} onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'period',this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-bold">${Array.from({length:8},(_,p)=>p+1).map(p=>`<option value="${p}" ${Number(entry.period||j+1)===p?'selected':''}>الحصة ${p}</option>`).join('')}</select>
+                        <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">الفصل</label><select ${isReadOnly || isStudentPortal ? 'disabled' : ''} onchange="updateStudyDayEntry(${i},'${d.iso}',${j},'group',this.value)" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-bold">${(groups||[]).map(g=>`<option value="${escapeTimetableHtml(g)}" ${g===entry.group?'selected':''}>${escapeTimetableHtml(g)}</option>`).join('')}</select>
                         <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">عنوان الدرس</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.title||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'title',this.value)" placeholder="اكتب عنوان الدرس" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
                         <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">المهمة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.homework||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'homework',this.value)" placeholder="المهمة المطلوبة" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs">
                         <label class="block text-[10px] font-bold text-slate-600 mt-2 mb-1">الملاحظة</label><input type="text" maxlength="180" ${isReadOnly || isStudentPortal ? 'disabled' : ''} value="${escapeTimetableHtml(entry.note||'')}" oninput="updateStudyDayEntry(${i},'${d.iso}',${j},'note',this.value)" placeholder="ملاحظة أو تنبيه" class="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs"></div>`).join('')}
@@ -3599,8 +3601,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         function getStudyDayEntries(row, date) {
             if (!row.dailyDetails || typeof row.dailyDetails !== 'object') row.dailyDetails = {};
             const raw = row.dailyDetails[date];
-            if (Array.isArray(raw)) return raw;
-            if (raw && typeof raw === 'object' && (raw.title || raw.homework || raw.note || raw.group)) return [ {...raw, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)} ];
+            if (Array.isArray(raw)) return raw.map((e,i)=>({...e,period:Number(e.period)||i+1}));
+            if (raw && typeof raw === 'object' && (raw.title || raw.homework || raw.note || raw.group)) return [ {...raw, period:Number(raw.period)||1, group:raw.group || (document.getElementById('studyWeeksGroupSelect')?.value || activeGroup)} ];
             return [{group:(document.getElementById('studyWeeksGroupSelect')?.value || activeGroup || (groups||[])[0] || 'الجميع'), title:String(row.topics?.[date]||''), homework:'', note:''}];
         }
         function scheduleStudyWeeksAutoSave() {
@@ -3615,7 +3617,21 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             if (isReadOnly || isStudentPortal) return;
             const key = studyWeeksTerm === 1 ? 'term1' : 'term2'; const row = studyWeeksData[key]?.[index]; if (!row) return;
             const entries = getStudyDayEntries(row,date); if (!entries[entryIndex]) return;
-            entries[entryIndex][field] = String(value ?? ''); row.dailyDetails[date] = entries; studyWeeksDirty = true;
+            if (field === 'period') {
+                const wanted = Math.max(1, Math.min(8, Number(value) || 1));
+                const sameGroup = String(entries[entryIndex].group || '');
+                const conflict = entries.some((e,i)=>i!==entryIndex && Number(e.period||i+1)===wanted && String(e.group||'')===sameGroup);
+                if (conflict) { showToast('هذا الرقم مستخدم لحصة أخرى في الفصل نفسه بهذا اليوم. اختر رقمًا مختلفًا.', 'warning'); renderStudyWeeksRows(); return; }
+                entries[entryIndex].period = wanted;
+            } else {
+                entries[entryIndex][field] = String(value ?? '');
+                if (field === 'group') {
+                    const wantedPeriod = Number(entries[entryIndex].period)||entryIndex+1;
+                    const conflict = entries.some((e,i)=>i!==entryIndex && Number(e.period||i+1)===wantedPeriod && String(e.group||'')===String(value||''));
+                    if (conflict) { entries[entryIndex][field] = String(entries[entryIndex].group||''); showToast('يوجد بالفعل درس للحصة نفسها في هذا الفصل واليوم.', 'warning'); renderStudyWeeksRows(); return; }
+                }
+            }
+            row.dailyDetails[date] = entries; studyWeeksDirty = true;
             if (field === 'title') { if (!row.topics || typeof row.topics !== 'object') row.topics = {}; if (entries[0]?.title) row.topics[date] = entries[0].title; }
             if (date === currentDate) renderDailyLessonCards();
             scheduleStudyWeeksAutoSave();
@@ -3626,7 +3642,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             studyDayOpenKey = `${index}-${date}`;
             const entries = getStudyDayEntries(row,date); const used = entries.map(e=>e.group);
             const next = (groups||[]).find(g=>!used.includes(g)) || (groups||[])[0] || 'الجميع';
-            entries.push({group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; studyWeeksDirty = true; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
+            const usedPeriods = entries.filter(e=>String(e.group||'')===String(next)).map((e,i)=>Number(e.period)||i+1); const nextPeriod = [1,2,3,4,5,6,7,8].find(p=>!usedPeriods.includes(p)) || 1; entries.push({period:nextPeriod,group:next,title:'',homework:'',note:''}); row.dailyDetails[date]=entries; studyWeeksDirty = true; renderStudyWeeksRows(); scheduleStudyWeeksAutoSave();
         }
         function removeStudyDayEntry(index, date, entryIndex) {
             if (isReadOnly || isStudentPortal) return;
@@ -3664,8 +3680,8 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         const entries = Array.isArray(rawEntries) ? rawEntries : [rawEntries || {}];
                         entries.forEach(detail => {
                             const group = String(detail.group || targetGroup || activeGroup || 'الجميع');
-                            const lesson = {date, group, title:String(detail.title || ''), titleColor:'white', homework:String(detail.homework || ''), homeworkColor:'white', note:String(detail.note || ''), noteColor:'white', source:'study_week_distribution_1448', academicTerm:selectedTermKey, studyWeek:weekIndex + 1, updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-                            dailyWrites.push(db.collection('daily_lessons').doc(`${date}__${group.replace(/\//g,'_')}`).set(lesson, {merge:true}));
+                            const period = Math.max(1, Number(detail.period)||1); const lesson = {date, group, period, title:String(detail.title || ''), titleColor:'white', homework:String(detail.homework || ''), homeworkColor:'white', note:String(detail.note || ''), noteColor:'white', source:'study_week_distribution_1448', academicTerm:selectedTermKey, studyWeek:weekIndex + 1, updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+                            dailyWrites.push(db.collection('daily_lessons').doc(`${date}__${group.replace(/\//g,'_')}__P${period}`).set(lesson, {merge:true}));
                         });
                     });
                 });
