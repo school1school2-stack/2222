@@ -2829,20 +2829,22 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
             const lessonObj = dailyLessonsData[key] || dailyLessonsData[fallbackKey] || {};
             const distributed = getStudyDistributionLessonsForDate(currentDate);
             const hasDistributed = distributed.length > 0;
+            // الواجهة الرئيسية تعرض محتوى الدرس فقط دون رقم الحصة أو اسم الفصل.
             const titleText = hasDistributed
-                ? distributed.map((entry, i) => `${distributed.length > 1 ? `${i + 1}. ` : ''}${entry.group}: ${entry.title || '—'}`).join('\n')
+                ? distributed.map(entry => String(entry.title || '').trim()).filter(Boolean).join('\n')
                 : (lessonObj.title || '');
             const homeworkText = hasDistributed
-                ? distributed.filter(entry => String(entry.homework || '').trim()).map(entry => `${entry.group}: ${entry.homework}`).join('\n')
+                ? distributed.filter(entry => String(entry.homework || '').trim()).map(entry => String(entry.homework).trim()).join('\n')
                 : (lessonObj.homework || '');
             const noteText = hasDistributed
-                ? distributed.filter(entry => String(entry.note || '').trim()).map(entry => `${entry.group}: ${entry.note}`).join('\n')
+                ? distributed.filter(entry => String(entry.note || '').trim()).map(entry => String(entry.note).trim()).join('\n')
                 : (lessonObj.note || '');
 
             const hasTitle = Boolean(titleText && titleText.trim() !== '');
-            // اعرض كل حصة كسطر مستقل في بطاقة عنوان الدرس، مع إظهار الفصل بوضوح.
+            // اعرض عناوين الدروس فقط؛ رقم الحصة والفصل يبقيان في قسم التوزيع ولا يظهران هنا.
             if (hasDistributed) {
-                titleEl.innerHTML = distributed.map((entry, i) => `<div class="py-1 ${i ? 'border-t border-indigo-100' : ''}"><span class="text-[10px] font-black text-indigo-600">الحصة ${entry.period < 99 ? entry.period : i + 1} · ${escapeTimetableHtml(entry.group || 'عام')}</span><span class="block text-sm sm:text-base font-black text-slate-800">${escapeTimetableHtml(entry.title || 'لم يُحدد عنوان الدرس')}</span></div>`).join('');
+                titleEl.innerHTML = distributed.filter(entry => String(entry.title || '').trim()).map((entry, i) => `<div class="py-1 ${i ? 'border-t border-indigo-100' : ''}"><span class="block text-sm sm:text-base font-black text-slate-800">${escapeTimetableHtml(entry.title)}</span></div>`).join('');
+                if (!titleEl.innerHTML) titleEl.textContent = isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...';
             } else {
                 titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
             }
