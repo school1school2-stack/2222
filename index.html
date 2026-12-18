@@ -7682,7 +7682,7 @@ function apBuildReportDocument(r,images={}){
  ${meta.length?`<div class="grid">${meta.map(x=>`<div class="field"><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join('')}</div>`:''}
  ${[['الأهداف',r.goals],['خطوات التنفيذ / الوصف',r.steps],['النتائج والتوصيات',r.results]].filter(x=>x[1]&&String(x[1]).trim()).map(x=>`<section class="section"><h2>${esc(x[0])}</h2><div class="text">${lineText(x[1])}</div></section>`).join('')}
  <div class="signs">
-  <div class="sign"><div class="role">إعداد التقرير</div><div class="name">${lineText(r.rightSign||'أ/ عبدالعزيز الفيفي')}</div>${images.stamp?`<img src="${images.stamp}" alt="التوقيع والختم">`:''}</div>
+  <div class="sign"><div class="role">إعداد التقرير</div><div class="name">${lineText(r.rightSign||'أ/ عبدالعزيز الفيفي')}</div>${images.stamp && images.stamp!==images.witness1 && images.stamp!==images.witness2?`<img src="${images.stamp}" alt="التوقيع والختم">`:''}</div>
   <div class="sign"><div class="role">مدير المدرسة</div><div class="name">${lineText(r.leftSign||'د/ عبدالله بن ظافر الشهري')}</div></div>
  </div>
  ${images.witness1||images.witness2?`<section class="section witness-section"><h2>الشواهد</h2><div class="witnesses ${images.witness1&&images.witness2?'double':'single'}">${images.witness1?`<div class="witness-card"><div class="caption">الشاهد الأول</div><img src="${images.witness1}" alt="الشاهد الأول"></div>`:''}${images.witness2?`<div class="witness-card"><div class="caption">الشاهد الثاني</div><img src="${images.witness2}" alt="الشاهد الثاني"></div>`:''}</div></section>`:''}
