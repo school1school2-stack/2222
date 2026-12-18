@@ -1229,8 +1229,13 @@
               <div class="flex justify-end mb-3"><button type="button" onclick="addAchievementFrontField()" class="rounded-xl bg-indigo-700 text-white px-4 py-2 text-sm font-black">＋ إضافة عنصر للمقدمة</button></div><div id="achievementFrontMatter" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
           </div>
+          
           <div class="flex flex-wrap justify-between items-center gap-2 mb-4"><div><h3 class="font-black text-slate-800">مجالات ملف الإنجاز والشواهد</h3><p class="text-xs text-slate-500 mt-1">افتح أي مجال لإضافة أقسامك وشواهدك المصورة.</p></div><button onclick="addAchievementCategory()" class="rounded-xl bg-indigo-700 text-white px-4 py-2 text-sm font-black"><i class="fa-solid fa-plus ml-1"></i> إضافة مجال جديد</button></div>
           <div id="achievementCategories" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <section class="mt-7 mb-5 rounded-2xl border border-teal-200 bg-gradient-to-l from-teal-50 to-white p-4 shadow-sm" aria-label="التقارير والبرامج والأنشطة">
+            <div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="font-black text-teal-950 text-lg"><i class="fa-solid fa-file-circle-check ml-1 text-teal-700"></i> التقارير والبرامج والأنشطة</h3><p class="text-xs text-teal-800 mt-1">أرفق تقريرًا جاهزًا بصيغة PDF أو صورة، أو أنشئ تقريرًا جديدًا واطبعه.</p></div><div class="flex flex-wrap gap-2"><button type="button" onclick="openAchievementReportEditor()" class="rounded-xl bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 text-sm font-black"><i class="fa-solid fa-pen-to-square ml-1"></i> إنشاء تقرير</button><label class="cursor-pointer rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 text-sm font-black"><i class="fa-solid fa-paperclip ml-1"></i> إرفاق PDF / صورة<input type="file" accept="application/pdf,image/*,.pdf" class="hidden" onchange="uploadAchievementReportFile(this.files,this)"></label></div></div>
+            <div id="achievementReportsList" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4"><p class="text-xs text-slate-500">لا توجد تقارير مضافة حتى الآن.</p></div>
+          </section>
           <div class="mt-4 border-t border-slate-200 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div id="achievementSaveStatus" class="text-xs text-slate-600 text-center sm:text-right" aria-live="polite">الحفظ التلقائي مفعّل: تُحفظ التعديلات محليًا وتُزامن مع السحابة فور الانتهاء من الكتابة.</div>
             <span class="shrink-0 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3 text-sm font-black">
@@ -1238,6 +1243,103 @@
             </span>
           </div>
         </div>
+      </div>
+    </div>
+    <div id="achievementReportEditor" class="hidden fixed inset-0 z-[220] bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto" dir="rtl">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl mx-auto my-3 overflow-hidden">
+        <div class="bg-gradient-to-l from-teal-900 to-emerald-700 text-white p-4 flex items-center justify-between">
+          <div><h3 class="font-black text-lg">إعداد تقرير برنامج أو مبادرة</h3><p class="text-xs text-teal-100">نموذج متكامل قابل للتعبئة والمعاينة والطباعة أو الحفظ PDF.</p></div>
+          <button type="button" onclick="closeAchievementReportEditor()" class="text-2xl px-2">×</button>
+        </div>
+        <div class="ar-brand-banner mx-4 mt-4 rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+          <div class="ar-brand-top flex items-center gap-3 p-4">
+            <div class="ar-brand-mark"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div class="min-w-0 flex-1"><div class="text-xs font-bold opacity-90">وزارة التعليم · الإدارة العامة للتعليم بمنطقة الرياض</div><div class="text-lg sm:text-xl font-black mt-1">ثانوية الأمير عبدالمجيد بن عبدالعزيز</div><div class="text-xs opacity-90 mt-1">نموذج توثيق البرامج والمبادرات والأنشطة</div></div>
+            <div class="ar-brand-seal"><i class="fa-solid fa-award"></i></div>
+          </div>
+          <div class="flex flex-wrap gap-2 p-3 bg-slate-50 text-xs font-bold text-slate-700">
+            <span class="ar-identity-chip"><i class="fa-solid fa-user-tie"></i> أ/ عبدالعزيز بن موسى الفيفي</span>
+            <span class="ar-identity-chip"><i class="fa-solid fa-user-shield"></i> مدير المدرسة: د/ عبدالله بن ظافر الشهري</span>
+          </div>
+        </div>
+        <style>
+          #achievementReportEditor .ar-brand-top{background:linear-gradient(115deg,#123b59,#087e83 58%,#159b8a);color:#fff}
+          #achievementReportEditor .ar-brand-mark,#achievementReportEditor .ar-brand-seal{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;background:#ffffff20;border:1px solid #ffffff55;font-size:23px}
+          #achievementReportEditor .ar-brand-seal{border-radius:50%;font-size:20px}
+          #achievementReportEditor .ar-identity-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:10px;background:#fff;border:1px solid #e2e8f0}
+          #achievementReportEditor #achievementReportForm{padding:18px clamp(12px,3vw,28px)!important;background:linear-gradient(180deg,#f8fafc,#fff 25%)}
+          #achievementReportEditor #achievementReportForm>section{padding:clamp(13px,2vw,20px)!important;border:1px solid #dce6ed!important;border-radius:18px!important;background:#fff;box-shadow:0 5px 18px #0f2e4610}
+          #achievementReportEditor #achievementReportForm>section+section{margin-top:18px}
+          #achievementReportEditor #achievementReportForm label{color:#263b4c!important;font-size:13px!important;font-weight:800;line-height:1.8}
+          #achievementReportEditor #achievementReportForm .ap-field{width:100%;min-height:44px;border:1px solid #d7e1e8;border-radius:11px;background:#fbfdff;padding:10px 13px;color:#1e293b;font-size:14px;font-weight:600;outline:none;transition:.18s}
+          #achievementReportEditor #achievementReportForm textarea.ap-field{min-height:105px;resize:vertical;line-height:1.9}
+          #achievementReportEditor #achievementReportForm .ap-field:focus{border-color:#0d9488;background:#fff;box-shadow:0 0 0 3px #0d94881c}
+          #achievementReportEditor .ar-field-icon{width:30px!important;height:30px!important;border-radius:10px!important;margin-left:8px!important;margin-bottom:5px!important;font-size:13px!important;box-shadow:none!important}
+          #achievementReportEditor #achievementReportForm>section h4{font-size:16px;color:#123b59;padding-bottom:10px;border-bottom:1px solid #e7eef2}
+          @media(max-width:640px){#achievementReportEditor .ar-brand-mark,#achievementReportEditor .ar-brand-seal{width:40px;height:40px;flex-basis:40px}#achievementReportEditor .ar-brand-top{padding:12px}#achievementReportEditor .ar-brand-top .text-lg{font-size:15px}}
+        </style>
+        <form id="achievementReportForm" class="p-4 sm:p-5 space-y-4" onsubmit="saveAchievementReportForm(event)">
+          <input type="hidden" id="achievementReportEditId">
+          <section class="rounded-xl border border-slate-200 p-3 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block text-sm font-black text-slate-700">نوع التقرير
+                <select id="arReportType" class="ap-field mt-1" onchange="apReportTypeChanged(true)">
+                  <option value="برنامج مدرسي">تقرير تنفيذ برنامج مدرسي</option>
+                  <option value="استراتيجية تدريس">تقرير تنفيذ استراتيجية تدريس</option>
+                  <option value="استراتيجية إدارة صفية">تقرير استراتيجية إدارة صفية</option>
+                  <option value="استراتيجية تعلم نشط">تقرير استراتيجية تعلم نشط</option>
+                  <option value="تقويم تكويني">تقرير تنفيذ التقويم التكويني</option>
+                  <option value="تقويم عام">تقرير تنفيذ التقويم (عام)</option>
+                  <option value="نشاط وفعالية">تقرير تنفيذ نشاط أو فعالية</option>
+                  <option value="مبادرة">تقرير تنفيذ مبادرة</option>
+                  <option value="إذاعة مدرسية">تقرير إذاعة مدرسية</option>
+                  <option value="تقرير مخصص">تقرير آخر (قابل للتخصيص)</option>
+                </select>
+              </label>
+              <label id="arStrategyNameWrap" class="block text-sm font-black text-slate-700">اسم الاستراتيجية
+                <input id="arStrategyName" class="ap-field mt-1" placeholder="اكتب اسم الاستراتيجية" oninput="apSyncReportTitle()">
+              </label>
+            </div>
+            <p class="text-xs text-slate-500">اختر نوع التقرير، وإذا كان تقرير استراتيجية فاكتب اسم الاستراتيجية فقط؛ ويمكنك تعديل عنوان التقرير وبقية البيانات بما يناسب تنفيذك.</p>
+            <label class="block text-sm font-black text-slate-700">إدارة التعليم / اسم المدرسة
+              <textarea id="arDepartment" rows="2" class="ap-field mt-1" placeholder="إدارة التعليم ...&#10;مكتب التعليم ...&#10;اسم المدرسة"></textarea>
+            </label>
+            <label class="block text-sm font-black text-slate-700">اسم البرنامج / المبادرة
+              <input id="arTitle" required class="ap-field mt-1" placeholder="مثال: تقرير تنفيذ برنامج ..." oninput="this.dataset.autoTitle='0'">
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-xs font-black text-slate-700">المنفذ / ون<input id="arExecutor" class="ap-field mt-1" placeholder="جميع منسوبي المدرسة"></label>
+              <label class="text-xs font-black text-slate-700">المشارك / ون<input id="arAudience" class="ap-field mt-1" placeholder="الطلاب / أولياء الأمور ..."></label>
+              <label class="text-xs font-black text-slate-700">مكان التنفيذ<input id="arLocation" class="ap-field mt-1"></label>
+              <label class="text-xs font-black text-slate-700">مدة التنفيذ<input id="arDuration" class="ap-field mt-1" placeholder="يوم واحد / أسبوع"></label>
+              <label class="text-xs font-black text-slate-700">تاريخ التنفيذ<input id="arDate" type="date" class="ap-field mt-1"></label>
+              <label class="text-xs font-black text-slate-700">المستفيدون / عددهم<input id="arBeneficiaries" class="ap-field mt-1" placeholder="منسوبو المدرسة / أولياء الأمور"></label>
+              <label class="text-xs font-black text-slate-700 sm:col-span-2">المجال<input id="arField" class="ap-field mt-1" placeholder="المواطنة / النشاط / التطوير المهني ..."></label>
+            </div>
+            <label class="block text-xs font-black text-slate-700">الأهداف<textarea id="arGoals" rows="4" class="ap-field mt-1" placeholder="اكتب أهداف البرنامج..."></textarea></label>
+            <label class="block text-xs font-black text-slate-700">خطوات التنفيذ / الوصف<textarea id="arSteps" rows="5" class="ap-field mt-1" placeholder="اكتب خطوات التنفيذ بالتسلسل..."></textarea></label>
+          </section>
+          <section class="rounded-xl border border-slate-200 p-3 space-y-3">
+            <h4 class="font-black text-slate-800">التوقيعات والشواهد</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-xs font-black text-slate-700">اسم وتوقيع المعلم<textarea id="arRightSign" rows="2" class="ap-field mt-1" placeholder="أ/ عبدالعزيز الفيفي"></textarea></label>
+              <label class="text-xs font-black text-slate-700">اسم وتوقيع مدير المدرسة<textarea id="arLeftSign" rows="2" class="ap-field mt-1" placeholder="د/ عبدالله بن ظافر الشهري"></textarea></label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="text-xs font-black text-slate-700">صورة التوقيع والختم<input id="arStamp" type="file" accept="image/*" class="ap-field mt-1" onchange="previewAchievementReportImage(this,'arStampPreview')"><img id="arStampPreview" class="hidden mt-2 max-h-24 object-contain"></label>
+              <label class="text-xs font-black text-slate-700">صورة الشاهد الأول (اختياري)<input id="arWitness1" type="file" accept="image/*" class="ap-field mt-1" onchange="previewAchievementReportImage(this,'arWitness1Preview')"><img id="arWitness1Preview" class="hidden mt-2 max-h-24 object-contain"></label>
+              <label class="text-xs font-black text-slate-700">صورة الشاهد الثاني (اختياري)<input id="arWitness2" type="file" accept="image/*" class="ap-field mt-1" onchange="previewAchievementReportImage(this,'arWitness2Preview')"><img id="arWitness2Preview" class="hidden mt-2 max-h-24 object-contain"></label>
+            </div>
+            <label class="block text-xs font-black text-slate-700">رابط لإنشاء باركود تلقائي (اختياري)
+              <input id="arBarcode" type="url" dir="ltr" class="ap-field mt-1 text-left" placeholder="https://...">
+            </label>
+            <label class="block text-xs font-black text-slate-700">النتائج والتوصيات<textarea id="arResults" rows="3" class="ap-field mt-1"></textarea></label>
+          </section>
+          <div class="flex flex-wrap justify-between gap-2 border-t pt-4">
+            <button type="button" onclick="closeAchievementReportEditor()" class="rounded-xl bg-slate-100 px-4 py-2 text-sm font-bold">إلغاء</button>
+            <div class="flex flex-wrap gap-2"><button type="button" onclick="previewAchievementReportForm()" class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white">معاينة التقرير</button><button type="submit" class="rounded-xl bg-teal-700 px-5 py-2 text-sm font-black text-white"><i class="fa-solid fa-floppy-disk ml-1"></i> حفظ التقرير</button></div>
+          </div>
+        </form>
       </div>
     </div>
     <div id="achievementPrintArea" class="hidden" dir="rtl"></div>
@@ -7158,7 +7260,7 @@ function deleteAchievementCVField(index){const list=achievementFrontMatter.cv?.c
 let achievementSaveTimer=null, achievementLoaded=false;
 function apArabicDigits(v){return String(v??'').replace(/[٠-٩۰-۹]/g,d=>{const digits='٠١٢٣٤٥٦٧٨٩';const persian='۰۱۲۳۴۵۶۷۸۹';const i=digits.indexOf(d);return String(i>=0?i:persian.indexOf(d));});}
 function apEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();}}
+function openAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.remove('hidden');document.body.classList.add('overflow-hidden');loadAchievementOutputPrefs();if(!achievementLoaded)loadAchievementPortfolio();else {renderAchievementFrontMatter();renderAchievementCategories();renderAchievementReports();}}
 function closeAchievementPortfolio(){document.getElementById('achievementPortfolioModal').classList.add('hidden');document.body.classList.remove('overflow-hidden');}
 
 // قاعدة بيانات محلية مخصصة لمرفقات ملف الإنجاز (لا تعتمد على مساحة localStorage).
@@ -7174,6 +7276,11 @@ function apOpenEvidenceDB(){
 async function apEvidencePut(id,dataUrl){
  const dbx=await apOpenEvidenceDB();
  try{const blob=await (await fetch(dataUrl)).blob();await new Promise((resolve,reject)=>{const tx=dbx.transaction(AP_EVIDENCE_STORE,'readwrite');tx.objectStore(AP_EVIDENCE_STORE).put({id,blob,type:blob.type,updatedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+ finally{dbx.close();}
+}
+async function apReportFilePut(id,file){
+ const dbx=await apOpenEvidenceDB();
+ try{await new Promise((resolve,reject)=>{const tx=dbx.transaction(AP_EVIDENCE_STORE,'readwrite');tx.objectStore(AP_EVIDENCE_STORE).put({id,blob:file,type:file.type||'application/octet-stream',name:file.name||'مرفق',updatedAt:Date.now()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
  finally{dbx.close();}
 }
 async function apEvidenceGet(id){
@@ -7251,7 +7358,7 @@ async function loadAchievementPortfolio(){
   }
  }catch(mergeError){console.warn('Local evidence merge skipped:',mergeError);}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}
- try{await apHydrateAllEvidence();}catch(e){console.error('IndexedDB evidence restore/migration failed:',e);if(status)status.textContent='تعذر استرجاع بعض الشواهد من التخزين المحلي: '+(e.message||e);} achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();
+ try{await apHydrateAllEvidence();}catch(e){console.error('IndexedDB evidence restore/migration failed:',e);if(status)status.textContent='تعذر استرجاع بعض الشواهد من التخزين المحلي: '+(e.message||e);} achievementLoaded=true;renderAchievementFrontMatter();renderAchievementCategories();renderAchievementReports();
  if(cloudReadOk&&cloud&&Array.isArray(cloud.categories)&&Number(achievementData.clientUpdatedAt||0)<=Number(cloud.clientUpdatedAt||0)&&status)status.textContent='تم تحميل ملف الإنجاز من السحابة بنجاح.';
  startAchievementRealtimeSync();
 }
@@ -7260,7 +7367,7 @@ let achievementRealtimeUnsubscribe=null, achievementPendingRemote=null;
 function applyAchievementRemotePortfolio(remote){
  if(!remote||!Array.isArray(remote.categories))return;
  achievementData=remote;
- apHydrateAllEvidence().then(()=>renderAchievementCategories()).catch(e=>console.warn('Remote evidence hydration:',e));
+ apHydrateAllEvidence().then(()=>{renderAchievementCategories();renderAchievementReports();}).catch(e=>console.warn('Remote evidence hydration:',e));
  achievementFrontFields=Array.isArray(remote.frontFields)?remote.frontFields:achievementFrontFields;
  achievementFrontMatter={...achievementFrontMatter,...(remote.frontMatter||{}),cv:{...achievementFrontMatter.cv,...((remote.frontMatter||{}).cv||{})}};
  try{localStorage.setItem('teacher_achievement_portfolio',JSON.stringify(apPortfolioWithoutEvidenceData(remote)));}catch(e){console.warn('Achievement remote cache update failed:',e)}
@@ -7526,6 +7633,88 @@ function printAchievementPreviewNow(){
  }catch(e){console.error('Achievement preview print error:',e);alert('تعذرت الطباعة من المعاينة. حاول مرة أخرى.');}
 }
 function closeAchievementPreview(){const modal=document.getElementById('achievementPreviewModal');if(!modal)return;try{if(modal.open)modal.close();else modal.style.display='none';}catch(e){modal.removeAttribute('open');modal.style.display='none';}}
+// التقارير والبرامج: البيانات الوصفية ضمن ملف الإنجاز، والملفات الثنائية تحفظ محليًا في IndexedDB.
+function getAchievementReports(){achievementData.reports=Array.isArray(achievementData.reports)?achievementData.reports:[];return achievementData.reports;}
+function renderAchievementReports(){
+ const host=document.getElementById('achievementReportsList');if(!host)return;const reports=getAchievementReports();
+ host.innerHTML=reports.length?reports.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(r=>`<article class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"><div class="flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${r.fileId?'fa-paperclip':'fa-file-lines'}"></i></div><div class="min-w-0 flex-1"><b class="block text-sm text-slate-900 break-words">${apEsc(r.title||'تقرير بدون عنوان')}</b><p class="text-[11px] text-slate-500 mt-1">${apEsc(r.date||'دون تاريخ')} ${r.fileName?' · '+apEsc(r.fileName):' · تقرير منشأ داخل المنصة'}</p>${r.description?`<p class="text-xs text-slate-600 mt-2">${apEsc(r.description)}</p>`:''}</div></div><div class="flex flex-wrap gap-2 mt-3"><button type="button" onclick="viewAchievementReport('${r.id}')" class="rounded-lg bg-sky-50 text-sky-800 px-3 py-1.5 text-xs font-bold">${r.fileId?'فتح المرفق':'معاينة التقرير'}</button>${!r.fileId?`<button type="button" onclick="editAchievementReport('${r.id}')" class="rounded-lg bg-amber-50 text-amber-800 px-3 py-1.5 text-xs font-bold">تعديل</button><button type="button" onclick="printCreatedAchievementReport('${r.id}')" class="rounded-lg bg-indigo-50 text-indigo-800 px-3 py-1.5 text-xs font-bold">طباعة / PDF</button>`:''}<button type="button" onclick="deleteAchievementReport('${r.id}')" class="rounded-lg bg-rose-50 text-rose-700 px-3 py-1.5 text-xs font-bold">حذف</button></div></article>`).join(''):'<p class="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-5 text-center text-xs text-slate-500">لا توجد تقارير مضافة حتى الآن. أرفق ملفًا جاهزًا أو أنشئ تقريرًا جديدًا.</p>';
+}
+function apReadReportImage(file){return new Promise((resolve,reject)=>{if(!file){resolve('');return;}const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file);});}
+function previewAchievementReportImage(input,targetId){const target=document.getElementById(targetId),file=input.files&&input.files[0];if(!target)return;if(!file){target.classList.add('hidden');return;}if(!file.type.startsWith('image/')){alert('يرجى اختيار صورة فقط.');input.value='';return;}if(file.size>8*1024*1024){alert('حجم الصورة يتجاوز 8 ميجابايت. اختر صورة أصغر.');input.value='';return;}const reader=new FileReader();reader.onload=()=>{target.src=reader.result;target.classList.remove('hidden');};reader.readAsDataURL(file);}
+function apReportFormValues(){const fields=['ReportType','StrategyName','Department','Title','Executor','Audience','Location','Duration','Date','Beneficiaries','Field','Goals','Steps','RightSign','LeftSign','Barcode','Results'];const out={};fields.forEach(k=>{const el=document.getElementById('ar'+k);out[k.charAt(0).toLowerCase()+k.slice(1)]=el?el.value.trim():'';});return out;}
+async function apReportImageFor(item,key,inputId){const file=document.getElementById(inputId)?.files?.[0];if(file)return await apReadReportImage(file);const fileId=item?.[key];if(!fileId)return '';try{const rec=await apEvidenceGet(fileId);return rec?.blob?await apReadReportImage(new File([rec.blob],rec.name||'image',{type:rec.type||rec.blob.type||'image/png'})):'';}catch(e){return '';}}
+function apBuildReportDocument(r,images={}){
+ const esc=apEsc;
+ const lineText=(value)=>esc(value||'').replace(/\r\n|\r|\n/g,'<br>');
+ const meta=[['المنفذ/ون',r.executor],['المشارك/ون',r.audience],['مكان التنفيذ',r.location],['مدة التنفيذ',r.duration],['تاريخ التنفيذ',r.date],['المستفيدون / عددهم',r.beneficiaries],['المجال',r.field]].filter(x=>x[1]);
+ const barcode=r.barcode?`<div class="barcode"><img alt="باركود الرابط" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(r.barcode)}"><small>امسح الرمز لفتح الرابط</small></div>`:'';
+ return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.title||'تقرير برنامج')}</title><style>
+ *{box-sizing:border-box}body{font-family:'Noto Naskh Arabic',Tahoma,Arial,sans-serif;color:#243746;margin:0;padding:16px;background:#edf2f5;line-height:1.85}
+ .page{max-width:190mm;margin:auto;background:#fff;padding:10mm;border-radius:14px;border:1px solid #dce6ec;box-shadow:0 8px 30px #18354a12}
+ .top{text-align:center;margin-bottom:18px;padding:20px 14px 16px;border-radius:13px;background:linear-gradient(120deg,#123b59,#087e83);color:#fff}
+ .top .ministry{font-size:13px;font-weight:800;opacity:.95}.top .school{font-size:20px;font-weight:900;margin-top:5px}
+ .top h1{font-size:22px;margin:17px 0 0;color:#fff;padding-top:12px;border-top:1px solid #ffffff55}
+ .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .field{border:1px solid #dce6ec;border-radius:10px;padding:9px 12px;min-height:48px;background:#fbfdff}
+ .field b{display:block;font-size:11px;color:#087e83;margin-bottom:3px}
+ .section{margin-top:16px;break-inside:avoid}.section h2{font-size:15px;margin:0 0 7px;color:#087e83;border-right:4px solid #0d9488;padding:3px 9px}
+ .text{white-space:pre-wrap;border:1px solid #dce6ec;border-radius:10px;padding:11px;min-height:40px;background:#fcfefe}
+ .signs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:30px;text-align:center;break-inside:avoid;page-break-inside:avoid}
+ .sign{min-height:92px;border:1px solid #dce6ec;border-radius:12px;padding:12px 10px;background:#fbfdff}
+ .sign .role{font-size:12px;color:#087e83;font-weight:800;margin-bottom:8px}
+ .sign .name{font-size:15px;font-weight:900;color:#243746;min-height:28px}
+ .sign img{display:block;max-width:140px;max-height:65px;object-fit:contain;margin:7px auto 0}
+ .witnesses{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+ .witnesses img{width:100%;max-height:220px;object-fit:contain;border:1px solid #dce6ec;border-radius:10px;padding:5px}
+ .barcode{display:flex;flex-direction:column;align-items:center;margin-top:12px}.barcode img{width:105px;height:105px;object-fit:contain}
+ @page{size:A4;margin:11mm}@media print{body{background:#fff;padding:0}.page{max-width:none;margin:0;padding:0;border:0;box-shadow:none;border-radius:0}.field,.text,.section,.signs{break-inside:avoid;page-break-inside:avoid}}
+ @media(max-width:560px){body{padding:7px}.page{padding:14px}.grid{grid-template-columns:1fr}.signs{gap:8px}.sign .name{font-size:13px}}
+ </style></head><body><main class="page">
+ <header class="top"><div class="ministry">وزارة التعليم · الإدارة العامة للتعليم بمنطقة الرياض</div><div class="school">ثانوية الأمير عبدالمجيد بن عبدالعزيز</div><div style="display:inline-block;margin-top:12px;padding:3px 14px;border:1px solid #ffffff88;border-radius:20px;font-size:12px">${esc(r.reportType||'تقرير')}</div><h1>${esc(r.title||'تقرير برنامج أو مبادرة')}</h1>${r.strategyName?`<div style="margin-top:7px;font-size:14px;font-weight:800">اسم الاستراتيجية: ${esc(r.strategyName)}</div>`:''}</header>
+ ${meta.length?`<div class="grid">${meta.map(x=>`<div class="field"><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join('')}</div>`:''}
+ ${[['الأهداف',r.goals],['خطوات التنفيذ / الوصف',r.steps],['النتائج والتوصيات',r.results]].filter(x=>x[1]&&String(x[1]).trim()).map(x=>`<section class="section"><h2>${esc(x[0])}</h2><div class="text">${lineText(x[1])}</div></section>`).join('')}
+ <div class="signs">
+  <div class="sign"><div class="role">إعداد التقرير</div><div class="name">${lineText(r.rightSign||'أ/ عبدالعزيز الفيفي')}</div>${images.stamp?`<img src="${images.stamp}" alt="التوقيع والختم">`:''}</div>
+  <div class="sign"><div class="role">مدير المدرسة</div><div class="name">${lineText(r.leftSign||'د/ عبدالله بن ظافر الشهري')}</div></div>
+ </div>
+ ${images.witness1||images.witness2?`<section class="section"><h2>الشواهد</h2><div class="witnesses">${images.witness1?`<img src="${images.witness1}" alt="الشاهد الأول">`:''}${images.witness2?`<img src="${images.witness2}" alt="الشاهد الثاني">`:''}</div></section>`:''}
+ ${barcode}</main></body></html>`;
+}
+function decorateAchievementReportFields(){
+ const icons={arDepartment:'fa-school',arTitle:'fa-heading',arExecutor:'fa-user-pen',arAudience:'fa-users',arLocation:'fa-location-dot',arDuration:'fa-clock',arDate:'fa-calendar-days',arBeneficiaries:'fa-user-group',arField:'fa-layer-group',arGoals:'fa-bullseye',arSteps:'fa-list-check',arRightSign:'fa-signature',arLeftSign:'fa-file-signature',arStamp:'fa-stamp',arWitness1:'fa-image',arWitness2:'fa-images',arBarcode:'fa-qrcode',arResults:'fa-chart-line'};
+ const palettes={arDepartment:['#e0f2fe','#0369a1'],arTitle:['#e0e7ff','#4338ca'],arExecutor:['#dbeafe','#1d4ed8'],arAudience:['#f3e8ff','#7e22ce'],arLocation:['#d1fae5','#047857'],arDuration:['#fef3c7','#b45309'],arDate:['#cffafe','#0e7490'],arBeneficiaries:['#dbeafe','#1e40af'],arField:['#ede9fe','#6d28d9'],arGoals:['#ffe4e6','#be123c'],arSteps:['#ffedd5','#c2410c'],arRightSign:['#ccfbf1','#0f766e'],arLeftSign:['#e0e7ff','#4338ca'],arStamp:['#fef3c7','#a16207'],arWitness1:['#e0f2fe','#0369a1'],arWitness2:['#f3e8ff','#7e22ce'],arBarcode:['#f1f5f9','#475569'],arResults:['#d1fae5','#047857']};
+ Object.entries(icons).forEach(([id,icon])=>{const field=document.getElementById(id);const label=field?.closest('label');if(!label)return;let badge=label.querySelector('.ar-field-icon');if(!badge){badge=document.createElement('span');badge.className='ar-field-icon';label.insertBefore(badge,label.firstChild);}const [bg,fg]=palettes[id]||['#e0f2fe','#0369a1'];badge.innerHTML=`<i class="fa-solid ${icon}"></i>`;badge.style.cssText=`display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;margin-left:8px;margin-bottom:5px;border-radius:10px;background:${bg};color:${fg};font-size:13px;vertical-align:middle;`;label.style.display='block';});
+}
+function apReportTypeChanged(updateTitle=true){
+ const type=document.getElementById('arReportType')?.value||'برنامج مدرسي';
+ const wrap=document.getElementById('arStrategyNameWrap');
+ const name=document.getElementById('arStrategyName');
+ const isStrategy=type.includes('استراتيجية');
+ if(wrap)wrap.style.display=isStrategy?'block':'none';
+ if(!isStrategy&&name)name.value='';
+ if(updateTitle)apSyncReportTitle();
+}
+function apSyncReportTitle(){
+ const type=document.getElementById('arReportType')?.value||'';
+ const strategy=document.getElementById('arStrategyName')?.value.trim()||'';
+ const title=document.getElementById('arTitle');
+ if(!title||title.dataset.autoTitle==='0')return;
+ const isStrategy=type.includes('استراتيجية');
+ if(isStrategy&&strategy)title.value=`تقرير تنفيذ استراتيجية ${strategy}`;
+ else if(!isStrategy&&(!title.value||title.dataset.autoTitle==='1'))title.value=type==='تقرير مخصص'?'':`تقرير تنفيذ ${type}`;
+ title.dataset.autoTitle='1';
+}
+function openAchievementReportEditor(report){decorateAchievementReportFields();const form=document.getElementById('achievementReportForm');form.reset();document.getElementById('achievementReportEditId').value=report?.id||'';const defaults={ReportType:'برنامج مدرسي',Department:'الإدارة العامة للتعليم بمنطقة الرياض\\nثانوية الأمير عبدالمجيد بن عبدالعزيز',RightSign:'أ/ عبدالعزيز الفيفي',LeftSign:'د/ عبدالله بن ظافر الشهري'};const map={ReportType:'reportType',StrategyName:'strategyName',Department:'department',Title:'title',Executor:'executor',Audience:'audience',Location:'location',Duration:'duration',Date:'date',Beneficiaries:'beneficiaries',Field:'field',Goals:'goals',Steps:'steps',RightSign:'rightSign',LeftSign:'leftSign',Barcode:'barcode',Results:'results'};for(const [id,key] of Object.entries(map)){const el=document.getElementById('ar'+id);if(el)el.value=report?(report[key]||''):(defaults[id]||'');}const titleEl=document.getElementById('arTitle');if(titleEl){if(report?.title)titleEl.dataset.autoTitle='0';else delete titleEl.dataset.autoTitle;}apReportTypeChanged(false);['Stamp','Witness1','Witness2'].forEach(k=>{const img=document.getElementById('ar'+k+'Preview');if(img){img.src='';img.classList.add('hidden');}});document.getElementById('achievementReportEditor').classList.remove('hidden');}
+function closeAchievementReportEditor(){document.getElementById('achievementReportEditor').classList.add('hidden');}
+async function saveAchievementReportForm(e){e.preventDefault();const id=document.getElementById('achievementReportEditId').value||('apr'+Date.now()+Math.random().toString(36).slice(2,7));let item=getAchievementReports().find(x=>x.id===id)||{id,createdAt:Date.now()};Object.assign(item,apReportFormValues());for(const [inputId,key] of [['arStamp','stampFileId'],['arWitness1','witness1FileId'],['arWitness2','witness2FileId']]){const file=document.getElementById(inputId)?.files?.[0];if(file){if(!file.type.startsWith('image/')||file.size>8*1024*1024){alert('يرجى اختيار صور لا يتجاوز حجم كل منها 8 ميجابايت.');return;}const fileId='achievement_report_'+id+'_'+key;await apReportFilePut(fileId,file);item[key]=fileId;}}item.description=item.steps||item.goals||'';item.updatedAt=Date.now();const list=getAchievementReports(),idx=list.findIndex(x=>x.id===id);if(idx>=0)list[idx]=item;else list.push(item);closeAchievementReportEditor();renderAchievementReports();scheduleAchievementSave();const st=document.getElementById('achievementSaveStatus');if(st)st.textContent='تم حفظ التقرير ومرفقاته محليًا؛ وتُزامن بيانات التقرير مع السحابة.';}
+async function previewAchievementReportForm(){const id=document.getElementById('achievementReportEditId').value;const existing=getAchievementReports().find(x=>x.id===id)||{};const r={...existing,...apReportFormValues()};const w=window.open('about:blank','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لمعاينة التقرير.');return;}w.document.write('<p dir="rtl" style="font-family:Tahoma;padding:20px">جارٍ تجهيز معاينة التقرير...</p>');const images={stamp:await apReportImageFor(existing,'stampFileId','arStamp'),witness1:await apReportImageFor(existing,'witness1FileId','arWitness1'),witness2:await apReportImageFor(existing,'witness2FileId','arWitness2')};w.document.open();w.document.write(apBuildReportDocument(r,images));w.document.close();}
+async function uploadAchievementReportFile(files,input){const file=files&&files[0];if(!file)return;const isPdf=file.type==='application/pdf'||/\\.pdf$/i.test(file.name);if(!(isPdf||file.type.startsWith('image/'))){alert('يسمح بإرفاق ملفات PDF أو الصور فقط.');input.value='';return;}if(file.size>20*1024*1024){alert('حجم المرفق أكبر من 20 ميجابايت. اختر ملفًا أصغر.');input.value='';return;}const id='aprfile'+Date.now()+Math.random().toString(36).slice(2,7),fileId='achievement_report_'+id;try{await apReportFilePut(fileId,file);getAchievementReports().push({id,title:file.name.replace(/\\.[^.]+$/,''),date:new Date().toISOString().slice(0,10),fileId,fileName:file.name,fileType:file.type,updatedAt:Date.now(),createdAt:Date.now()});input.value='';renderAchievementReports();scheduleAchievementSave();const st=document.getElementById('achievementSaveStatus');if(st)st.textContent='تم إرفاق التقرير وحفظ الملف على هذا الجهاز؛ تُزامن بياناته الوصفية مع السحابة.';}catch(err){console.error(err);alert('تعذر حفظ المرفق في التخزين المحلي.');}}
+async function viewAchievementReport(id){const r=getAchievementReports().find(x=>x.id===id);if(!r)return;if(!r.fileId){printCreatedAchievementReport(id,true);return;}try{const rec=await apEvidenceGet(r.fileId);if(!rec?.blob){alert('لم يتم العثور على الملف المرفق على هذا الجهاز.');return;}const url=URL.createObjectURL(rec.blob);const w=window.open(url,'_blank');if(!w){const a=document.createElement('a');a.href=url;a.download=r.fileName||'report';a.click();}setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){alert('تعذر فتح المرفق.');}}
+function editAchievementReport(id){const r=getAchievementReports().find(x=>x.id===id);if(r)openAchievementReportEditor(r);}
+async function deleteAchievementReport(id){const r=getAchievementReports().find(x=>x.id===id);if(!r||!confirm('هل تريد حذف هذا التقرير ومرفقاته؟'))return;for(const key of ['fileId','stampFileId','witness1FileId','witness2FileId'])if(r[key])try{await apEvidenceDelete(r[key])}catch(e){console.warn(e)}achievementData.reports=getAchievementReports().filter(x=>x.id!==id);renderAchievementReports();scheduleAchievementSave();}
+async function printCreatedAchievementReport(id,previewOnly=false){const r=getAchievementReports().find(x=>x.id===id);if(!r)return;const w=window.open('about:blank','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لمعاينة التقرير.');return;}w.document.write('<p dir="rtl" style="font-family:Tahoma;padding:20px">جارٍ تجهيز التقرير...</p>');const images={stamp:await apReportImageFor(r,'stampFileId',''),witness1:await apReportImageFor(r,'witness1FileId',''),witness2:await apReportImageFor(r,'witness2FileId','')};w.document.open();w.document.write(apBuildReportDocument(r,images));w.document.close();if(!previewOnly)setTimeout(()=>w.print(),700);}
+
+
 function printAchievementPortfolio(){openAchievementPreview()}
 
 
