@@ -2839,7 +2839,12 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 : (lessonObj.note || '');
 
             const hasTitle = Boolean(titleText && titleText.trim() !== '');
-            titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
+            // اعرض كل حصة كسطر مستقل في بطاقة عنوان الدرس، مع إظهار الفصل بوضوح.
+            if (hasDistributed) {
+                titleEl.innerHTML = distributed.map((entry, i) => `<div class="py-1 ${i ? 'border-t border-indigo-100' : ''}"><span class="text-[10px] font-black text-indigo-600">الحصة ${i + 1} · ${escapeTimetableHtml(entry.group || 'عام')}</span><span class="block text-sm sm:text-base font-black text-slate-800">${escapeTimetableHtml(entry.title || 'لم يُحدد عنوان الدرس')}</span></div>`).join('');
+            } else {
+                titleEl.textContent = hasTitle ? titleText : (isReadOnly ? 'لم يُحدد عنوان الدرس' : 'اضغط لتحديد عنوان الدرس...');
+            }
             applyCardTheme('lessonTitleCard', 'lessonTitleLabel', 'displayLessonTitle', 'lessonTitleIconBox',
                 hasDistributed ? 'indigo' : (lessonObj.titleColor || 'indigo'), hasTitle);
 
@@ -3554,6 +3559,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                       <span class="font-black text-sm text-slate-800">${d.name}${d.isToday ? ' • اليوم' : ''}</span>
                       <span class="text-[10px] text-slate-500">${d.date} هـ · ${d.gregorian} م</span>
                       <span class="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-black ${filled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}"><i class="fa-solid ${filled ? 'fa-check' : 'fa-plus'}"></i>${filled ? `${filled} حصة مدخلة` : 'اضغط لإضافة درس'}</span>
+                      ${entries.filter(e=>String(e.title||'').trim()).length ? `<span class="w-full text-[10px] leading-5 text-indigo-800 font-bold">${entries.filter(e=>String(e.title||'').trim()).map((e,j)=>`<span class="block truncate">${j+1}. ${escapeTimetableHtml(e.title)}</span>`).join('')}</span>` : ''}
                       <i class="fa-solid fa-chevron-down text-[10px] text-violet-500 transition-transform group-open:rotate-180"></i>
                     </summary>
                     <div class="border-t border-slate-200 bg-slate-50 p-2 space-y-2">
