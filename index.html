@@ -1889,18 +1889,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         let currentReferralId = null;
         let targetStudentId = null;
         let activeGroup = 'الجميع'; 
-        // أسماء الفصول قديمةً كُتبت بشرطة مائلة أو بشرطة؛ نقارنها كمفتاح موحّد
-        // دون تغيير الاسم الأصلي المخزّن أو المعروض للمستخدم.
-        function groupMatchKey(value) {
-            return String(value || '').normalize('NFKC')
-                .replace(/[\u064B-\u065F\u0670]/g, '')
-                .replace(/[\/\\\\\-–—]+/g, '')
-                .replace(/\s+/g, '').toLowerCase();
-        }
-        function sameGroupName(a, b) {
-            return groupMatchKey(a) === groupMatchKey(b);
-        }
-        let groups = ['أول/أول', 'أول/ثاني', 'ثاني/أول']; 
+        let groups = ['أول - أول', 'أول - ثاني', 'ثاني - أول']; 
         let students = []; 
         let allowedStudentsPreset = []; 
         let attendanceData = {}; 
@@ -2819,7 +2808,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         if (!entry || typeof entry !== 'object') return;
                         const group = String(entry.group || '').trim();
                         const selected = String(activeGroup || 'الجميع').trim();
-                        if (selected !== 'الجميع' && group && !sameGroupName(group, selected)) return;
+                        if (selected !== 'الجميع' && group && group !== selected) return;
                         if (!(String(entry.title || '').trim() || String(entry.homework || '').trim() || String(entry.note || '').trim())) return;
                         found.push({ ...entry, period: Math.max(1, Number(entry.period) || 99), group: group || (selected !== 'الجميع' ? selected : 'عام'), academicTerm: termKey });
                     });
@@ -3884,7 +3873,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 if (doc.exists && doc.data().groups && doc.data().groups.length > 0) {
                     groups = doc.data().groups.map(g => g.trim());
                 } else {
-                    groups = ['أول/أول', 'أول/ثاني', 'ثاني/أول'];
+                    groups = ['أول - أول', 'أول - ثاني', 'ثاني - أول'];
                     db.collection("attendance_groups").doc("list").set({ groups: groups });
                 }
                 updateGroupDropdowns();
@@ -3914,7 +3903,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                         id: doc.id,
                         name: (data.name || "طالب بدون اسم").trim(),
                         email: getStudentEmail(data, doc.id),
-                        group: (data.group || groups[0] || 'أول/أول').trim()
+                        group: (data.group || groups[0] || 'أول - أول').trim()
                     });
                 });
 
@@ -4685,7 +4674,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const opt = document.createElement('option');
                 opt.value = grp;
                 opt.textContent = grp;
-                if (sameGroupName(grp, activeGroup)) opt.selected = true;
+                if (grp.trim() === activeGroup.trim()) opt.selected = true;
                 classSelector.appendChild(opt);
             });
 
@@ -4694,7 +4683,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
                 const opt = document.createElement('option');
                 opt.value = grp;
                 opt.textContent = grp;
-                if (activeGroup !== 'الجميع' && sameGroupName(grp, activeGroup)) opt.selected = true;
+                if (activeGroup !== 'الجميع' && grp.trim() === activeGroup.trim()) opt.selected = true;
                 modalGroupSelector.appendChild(opt);
             });
 
@@ -4702,7 +4691,7 @@ s789012@rb.moe.gov.sa" class="w-full border border-slate-300 rounded-xl p-3 text
         }
 
         function changeActiveGroup(groupName) {
-            activeGroup = groups.find(g => sameGroupName(g, groupName)) || groupName.trim();
+            activeGroup = groupName.trim();
             updateShareUrl();
             renderDailyLessonCards();
             renderTable();
